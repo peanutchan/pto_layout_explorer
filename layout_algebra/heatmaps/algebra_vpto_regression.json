@@ -1,0 +1,3618 @@
+{
+  "summary": {
+    "n_rows": 144,
+    "n_ok": 144,
+    "n_fail": 0,
+    "by_kind": {
+      "compile_ok": 61,
+      "skip": 21,
+      "reject": 54,
+      "emit_ok": 8
+    },
+    "by_pattern": {
+      "Q-VMI-01": {
+        "ok": 41,
+        "fail": 0
+      },
+      "Q-CI-PT-01": {
+        "ok": 6,
+        "fail": 0
+      },
+      "P-BRC-02": {
+        "ok": 17,
+        "fail": 0
+      },
+      "P-RED-01": {
+        "ok": 16,
+        "fail": 0
+      },
+      "P-INT-01": {
+        "ok": 6,
+        "fail": 0
+      },
+      "P-PACK-02": {
+        "ok": 6,
+        "fail": 0
+      },
+      "P-GATH-01": {
+        "ok": 6,
+        "fail": 0
+      },
+      "P-NZ-01": {
+        "ok": 16,
+        "fail": 0
+      },
+      "P-ID-01": {
+        "ok": 5,
+        "fail": 0
+      },
+      "Q-VMI-03": {
+        "ok": 16,
+        "fail": 0
+      },
+      "TK-MHC-RED-01": {
+        "ok": 9,
+        "fail": 0
+      }
+    },
+    "by_vmi_tag": {
+      "pto": {
+        "ok": 124,
+        "fail": 0
+      },
+      "dsl": {
+        "ok": 20,
+        "fail": 0
+      }
+    },
+    "gate": "gallery \u222a enumerate \u222a auto_infer on .pto + DSL VMI \u2192 ptoas layout_plan override/auto \u2192 --emit-vpto (StageSplit asserts VF\u00d72 + mem_bar on assigned)",
+    "legal_only": false
+  },
+  "rows": [
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "dual_legacy_vs_auto",
+      "kind": "compile_ok",
+      "ok": true,
+      "detail": "legacy=vselr vs auto=vdup (KeepLive+vbrc) via PTOAS layout modes",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "ptoas --vmi-layout-mode=legacy|auto"
+      ],
+      "errors": [],
+      "expect_note": "auto soft-cost champion KeepLive+vbrc"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "ptoas_current",
+      "kind": "skip",
+      "ok": true,
+      "detail": "baseline slot \u2014 not algebra-driven (pto)",
+      "vmi_tag": "pto"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "compact_st_brc",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [],
+      "errors": [
+        "Expand(8,brc)/BRC_BLK not lowered in current PTOAS (G=1 BRC_B* only). Use Expand(e2b) or Expand(vbrc).",
+        "Expand(8,brc) requests BRC_BLK, but current PTOAS only has direct BRC_B* for the full-vector G=1 case. Use Expand(8,e2b) for current ISA, or add BRC_BLK lowering."
+      ],
+      "expect_note": "G=8 BRC_BLK is not lowered in current PTOAS",
+      "status": "missing_lowering",
+      "source": null,
+      "morphs": [
+        "Compact(8)",
+        "MaterializeBoundary",
+        "Expand(8,brc)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "compact_st_e2b",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Expand(e2b)",
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "MaterializeBoundary + Expand(e2b) must emit E2B + part pack",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "Compact(8)",
+        "MaterializeBoundary",
+        "Expand(8,e2b)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "keeplive_vbrc",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "preferred_expand=vbrc forces slots=1 + vdup expand (no vselr)",
+      "status": "partial_legalize",
+      "source": null,
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,vbrc)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "keeplive_vselr",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vselr)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "Expand(vselr) hint must survive to VPTO",
+      "status": "partial_legalize",
+      "source": null,
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,vselr)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "masked_recompute",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [],
+      "errors": [
+        "Expand(masked_recompute): missing_lowering in PTOAS-vmi"
+      ],
+      "expect_note": "no current-ISA lowering",
+      "status": "missing_lowering",
+      "source": null,
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,masked_recompute)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "oracle_vgroup_bcast",
+      "kind": "skip",
+      "ok": true,
+      "detail": "proposed_hw \u2014 not a current PTOAS contract",
+      "status": "proposed_hw",
+      "source": null,
+      "vmi_tag": "pto"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "split_vf",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Expand(e2b)",
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "StageSplit Legal: PTOAS cuts/invents VF0|membar|VF1 + e2b reload",
+      "status": "legal_manual",
+      "source": null,
+      "morphs": [
+        "Compact(8)",
+        "StageSplit",
+        "MaterializeBoundary",
+        "Expand(8,e2b)",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 2,
+      "ok": true,
+      "detail": "compile+contract ok \u00b7 VF\u00d72"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "infer_keeplive_vbrc",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "",
+      "status": "partial_legalize",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,vbrc)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "infer_keeplive_vselr",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vselr)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "",
+      "status": "partial_legalize",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,vselr)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "infer_masked_recompute",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [],
+      "errors": [
+        "Expand(masked_recompute): missing_lowering in PTOAS-vmi"
+      ],
+      "expect_note": "no current-ISA lowering",
+      "status": "missing_lowering",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,masked_recompute)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "infer_materialize_brc",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [],
+      "errors": [
+        "Expand(8,brc)/BRC_BLK not lowered in current PTOAS (G=1 BRC_B* only). Use Expand(e2b) or Expand(vbrc).",
+        "Expand(8,brc) requests BRC_BLK, but current PTOAS only has direct BRC_B* for the full-vector G=1 case. Use Expand(8,e2b) for current ISA, or add BRC_BLK lowering."
+      ],
+      "expect_note": "online Expand(8,brc) must fail closed",
+      "status": "missing_lowering",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "MaterializeBoundary",
+        "Expand(8,brc)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "infer_materialize_e2b",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Expand(e2b)",
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "online Materialize@vf + e2b",
+      "status": "legal",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "MaterializeBoundary",
+        "Expand(8,e2b)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "infer_proposed_vgroup_bcast",
+      "kind": "skip",
+      "ok": true,
+      "detail": "proposed_hw",
+      "status": "proposed_hw",
+      "source": "inferred",
+      "vmi_tag": "pto"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "infer_stagesplit_e2b",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Expand(e2b)",
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "online StageSplit + Materialize@stage + e2b",
+      "status": "legal",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "StageSplit",
+        "MaterializeBoundary@stage",
+        "Expand(8,e2b)",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 2,
+      "ok": true,
+      "detail": "compile+contract ok \u00b7 VF\u00d72"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "auto_keeplive_vbrc",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "soft-cost auto champion",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,vbrc)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "auto_keeplive_vselr",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vselr)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,vselr)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "auto_materialize_brc",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [],
+      "errors": [
+        "Expand(8,brc)/BRC_BLK not lowered in current PTOAS (G=1 BRC_B* only). Use Expand(e2b) or Expand(vbrc).",
+        "Expand(8,brc) requests BRC_BLK, but current PTOAS only has direct BRC_B* for the full-vector G=1 case. Use Expand(8,e2b) for current ISA, or add BRC_BLK lowering."
+      ],
+      "expect_note": "auto Expand(brc) missing_lowering",
+      "status": "missing_lowering",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(8)",
+        "MaterializeBoundary@vf",
+        "Expand(8,brc)",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "auto_materialize_e2b_vf",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Expand(e2b)",
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(8)",
+        "MaterializeBoundary@vf",
+        "Expand(8,e2b)",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "auto_stagesplit_e2b",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Expand(e2b)",
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(8)",
+        "StageSplit",
+        "MaterializeBoundary@stage",
+        "Expand(8,e2b)",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 2,
+      "ok": true,
+      "detail": "compile+contract ok \u00b7 VF\u00d72"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "ptoas_current@dsl",
+      "kind": "skip",
+      "ok": true,
+      "detail": "baseline slot \u2014 not algebra-driven (dsl)",
+      "vmi_tag": "dsl"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "compact_st_brc@dsl",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [],
+      "errors": [
+        "Expand(8,brc)/BRC_BLK not lowered in current PTOAS (G=1 BRC_B* only). Use Expand(e2b) or Expand(vbrc).",
+        "Expand(8,brc) requests BRC_BLK, but current PTOAS only has direct BRC_B* for the full-vector G=1 case. Use Expand(8,e2b) for current ISA, or add BRC_BLK lowering."
+      ],
+      "expect_note": "G=8 BRC_BLK is not lowered in current PTOAS",
+      "status": "missing_lowering",
+      "source": null,
+      "morphs": [
+        "Compact(8)",
+        "MaterializeBoundary",
+        "Expand(8,brc)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "dsl",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "compact_st_e2b@dsl",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Expand(e2b)",
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "MaterializeBoundary + Expand(e2b) must emit E2B + part pack",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "Compact(8)",
+        "MaterializeBoundary",
+        "Expand(8,e2b)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "dsl",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "keeplive_vbrc@dsl",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "preferred_expand=vbrc forces slots=1 + vdup expand (no vselr)",
+      "status": "partial_legalize",
+      "source": null,
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,vbrc)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "dsl",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "keeplive_vselr@dsl",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vselr)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "Expand(vselr) hint must survive to VPTO",
+      "status": "partial_legalize",
+      "source": null,
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,vselr)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "dsl",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "masked_recompute@dsl",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [],
+      "errors": [
+        "Expand(masked_recompute): missing_lowering in PTOAS-vmi"
+      ],
+      "expect_note": "no current-ISA lowering",
+      "status": "missing_lowering",
+      "source": null,
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,masked_recompute)"
+      ],
+      "vmi_tag": "dsl",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "oracle_vgroup_bcast@dsl",
+      "kind": "skip",
+      "ok": true,
+      "detail": "proposed_hw \u2014 not a current PTOAS contract",
+      "status": "proposed_hw",
+      "source": null,
+      "vmi_tag": "dsl"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "split_vf@dsl",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Expand(e2b)",
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "StageSplit Legal: PTOAS cuts/invents VF0|membar|VF1 + e2b reload",
+      "status": "legal_manual",
+      "source": null,
+      "morphs": [
+        "Compact(8)",
+        "StageSplit",
+        "MaterializeBoundary",
+        "Expand(8,e2b)",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "dsl",
+      "n_vecscopes": 2,
+      "ok": true,
+      "detail": "compile+contract ok \u00b7 VF\u00d72"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "infer_keeplive_vbrc@dsl",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "",
+      "status": "partial_legalize",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,vbrc)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "dsl",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "infer_keeplive_vselr@dsl",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vselr)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "",
+      "status": "partial_legalize",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,vselr)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "dsl",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "infer_masked_recompute@dsl",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [],
+      "errors": [
+        "Expand(masked_recompute): missing_lowering in PTOAS-vmi"
+      ],
+      "expect_note": "no current-ISA lowering",
+      "status": "missing_lowering",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,masked_recompute)"
+      ],
+      "vmi_tag": "dsl",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "infer_materialize_brc@dsl",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [],
+      "errors": [
+        "Expand(8,brc)/BRC_BLK not lowered in current PTOAS (G=1 BRC_B* only). Use Expand(e2b) or Expand(vbrc).",
+        "Expand(8,brc) requests BRC_BLK, but current PTOAS only has direct BRC_B* for the full-vector G=1 case. Use Expand(8,e2b) for current ISA, or add BRC_BLK lowering."
+      ],
+      "expect_note": "online Expand(8,brc) must fail closed",
+      "status": "missing_lowering",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "MaterializeBoundary",
+        "Expand(8,brc)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "dsl",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "infer_materialize_e2b@dsl",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Expand(e2b)",
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "online Materialize@vf + e2b",
+      "status": "legal",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "MaterializeBoundary",
+        "Expand(8,e2b)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "dsl",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "infer_proposed_vgroup_bcast@dsl",
+      "kind": "skip",
+      "ok": true,
+      "detail": "proposed_hw",
+      "status": "proposed_hw",
+      "source": "inferred",
+      "vmi_tag": "dsl"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "infer_stagesplit_e2b@dsl",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Expand(e2b)",
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "online StageSplit + Materialize@stage + e2b",
+      "status": "legal",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "StageSplit",
+        "MaterializeBoundary@stage",
+        "Expand(8,e2b)",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "dsl",
+      "n_vecscopes": 2,
+      "ok": true,
+      "detail": "compile+contract ok \u00b7 VF\u00d72"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "auto_keeplive_vbrc@dsl",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "soft-cost auto champion",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,vbrc)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "dsl",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "auto_keeplive_vselr@dsl",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vselr)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,vselr)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "dsl",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "auto_materialize_brc@dsl",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [],
+      "errors": [
+        "Expand(8,brc)/BRC_BLK not lowered in current PTOAS (G=1 BRC_B* only). Use Expand(e2b) or Expand(vbrc).",
+        "Expand(8,brc) requests BRC_BLK, but current PTOAS only has direct BRC_B* for the full-vector G=1 case. Use Expand(8,e2b) for current ISA, or add BRC_BLK lowering."
+      ],
+      "expect_note": "auto Expand(brc) missing_lowering",
+      "status": "missing_lowering",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(8)",
+        "MaterializeBoundary@vf",
+        "Expand(8,brc)",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "dsl",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "auto_materialize_e2b_vf@dsl",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Expand(e2b)",
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(8)",
+        "MaterializeBoundary@vf",
+        "Expand(8,e2b)",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "dsl",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "Q-VMI-01",
+      "path_id": "auto_stagesplit_e2b@dsl",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Expand(e2b)",
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(8)",
+        "StageSplit",
+        "MaterializeBoundary@stage",
+        "Expand(8,e2b)",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "dsl",
+      "n_vecscopes": 2,
+      "ok": true,
+      "detail": "compile+contract ok \u00b7 VF\u00d72"
+    },
+    {
+      "pattern_id": "Q-CI-PT-01",
+      "path_id": "ptoas_current",
+      "kind": "skip",
+      "ok": true,
+      "detail": "baseline slot \u2014 not algebra-driven (pto)",
+      "vmi_tag": "pto"
+    },
+    {
+      "pattern_id": "Q-CI-PT-01",
+      "path_id": "brc_load",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "no matching compact store/vbrc pair for MaterializeBoundary",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "MaterializeBoundary",
+        "Expand(1,brc)",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "Q-CI-PT-01",
+      "path_id": "exu_pack_norm",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "template has no grouped vbrc for Expand(vbrc) rewrite",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "KeepLive",
+        "Expand(1,vbrc)",
+        "Pack(EXU)",
+        "MaterializeBoundary"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "Q-CI-PT-01",
+      "path_id": "vdupv_pk4",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "template has no grouped vbrc for Expand(vbrc) rewrite",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "KeepLive",
+        "Expand(1,vbrc)",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "Q-CI-PT-01",
+      "path_id": "infer_identity",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Pack(PK4)",
+        "Pack(part/PK4)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "residency rewrite",
+      "status": "legal",
+      "source": "inferred",
+      "morphs": [
+        "KeepLive"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile ok"
+    },
+    {
+      "pattern_id": "Q-CI-PT-01",
+      "path_id": "auto_identity",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Pack(PK4)",
+        "Pack(part/PK4)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "residency rewrite",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "KeepLive"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile ok"
+    },
+    {
+      "pattern_id": "P-BRC-02",
+      "path_id": "ptoas_current",
+      "kind": "skip",
+      "ok": true,
+      "detail": "baseline slot \u2014 not algebra-driven (pto)",
+      "vmi_tag": "pto"
+    },
+    {
+      "pattern_id": "P-BRC-02",
+      "path_id": "exu_expand",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "morph G=[16] \u2209 VMI groups [8]",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "Expand(16,vselr|vbrc)",
+        "KeepLive"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-BRC-02",
+      "path_id": "hoist_brc_blk",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [],
+      "errors": [
+        "Expand(8,brc)/BRC_BLK not lowered in current PTOAS (G=1 BRC_B* only). Use Expand(e2b) or Expand(vbrc).",
+        "Expand(8,brc) requests BRC_BLK, but current PTOAS only has direct BRC_B* for the full-vector G=1 case. Use Expand(8,e2b) for current ISA, or add BRC_BLK lowering."
+      ],
+      "expect_note": "G>1 BRC_BLK unsupported",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "Expand(16,brc)",
+        "KeepLive\u00d7128"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-BRC-02",
+      "path_id": "host_tile",
+      "kind": "skip",
+      "ok": true,
+      "detail": "status=control_only",
+      "status": "control_only",
+      "source": null,
+      "vmi_tag": "pto"
+    },
+    {
+      "pattern_id": "P-BRC-02",
+      "path_id": "per_row_reload",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [],
+      "errors": [
+        "Expand(8,brc)/BRC_BLK not lowered in current PTOAS (G=1 BRC_B* only). Use Expand(e2b) or Expand(vbrc).",
+        "Expand(8,brc) requests BRC_BLK, but current PTOAS only has direct BRC_B* for the full-vector G=1 case. Use Expand(8,e2b) for current ISA, or add BRC_BLK lowering."
+      ],
+      "expect_note": "G>1 BRC_BLK unsupported",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "Expand(16,brc)\u00d7128"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-BRC-02",
+      "path_id": "infer_keeplive_vbrc",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "vdup expand legalize fails on this multi-consumer group-reduce fixture",
+      "status": "partial_legalize",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,vbrc)",
+        "KeepLive"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-BRC-02",
+      "path_id": "infer_keeplive_vselr",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Expand(vselr)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "",
+      "status": "partial_legalize",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,vselr)",
+        "KeepLive"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "P-BRC-02",
+      "path_id": "infer_masked_recompute",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [],
+      "errors": [
+        "Expand(masked_recompute): missing_lowering in PTOAS-vmi"
+      ],
+      "expect_note": "missing_lowering",
+      "status": "missing_lowering",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,masked_recompute)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-BRC-02",
+      "path_id": "infer_materialize_brc",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [],
+      "errors": [
+        "Expand(8,brc)/BRC_BLK not lowered in current PTOAS (G=1 BRC_B* only). Use Expand(e2b) or Expand(vbrc).",
+        "Expand(8,brc) requests BRC_BLK, but current PTOAS only has direct BRC_B* for the full-vector G=1 case. Use Expand(8,e2b) for current ISA, or add BRC_BLK lowering."
+      ],
+      "expect_note": "missing_lowering",
+      "status": "missing_lowering",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "MaterializeBoundary",
+        "Expand(8,brc)",
+        "KeepLive"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-BRC-02",
+      "path_id": "infer_materialize_e2b",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "group store is not of the vbrc compact source",
+      "status": "legal",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "MaterializeBoundary",
+        "Expand(8,e2b)",
+        "KeepLive"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-BRC-02",
+      "path_id": "infer_proposed_vgroup_bcast",
+      "kind": "skip",
+      "ok": true,
+      "detail": "status=proposed_hw",
+      "status": "proposed_hw",
+      "source": "inferred",
+      "vmi_tag": "pto"
+    },
+    {
+      "pattern_id": "P-BRC-02",
+      "path_id": "infer_stagesplit_e2b",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "no store\u2192vbrc pair inside vecscope for StageSplit",
+      "status": "legal",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "StageSplit",
+        "MaterializeBoundary@stage",
+        "Expand(8,e2b)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-BRC-02",
+      "path_id": "auto_keeplive_vbrc",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "vdup expand legalize fails on this multi-consumer group-reduce fixture",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,vbrc)",
+        "KeepLive"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-BRC-02",
+      "path_id": "auto_keeplive_vselr",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Expand(vselr)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,vselr)",
+        "KeepLive"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "P-BRC-02",
+      "path_id": "auto_materialize_brc",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [],
+      "errors": [
+        "Expand(8,brc)/BRC_BLK not lowered in current PTOAS (G=1 BRC_B* only). Use Expand(e2b) or Expand(vbrc).",
+        "Expand(8,brc) requests BRC_BLK, but current PTOAS only has direct BRC_B* for the full-vector G=1 case. Use Expand(8,e2b) for current ISA, or add BRC_BLK lowering."
+      ],
+      "expect_note": "missing_lowering",
+      "status": "missing_lowering",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(8)",
+        "MaterializeBoundary@vf",
+        "Expand(8,brc)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-BRC-02",
+      "path_id": "auto_materialize_e2b_vf",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "group store is not of the vbrc compact source",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(8)",
+        "MaterializeBoundary@vf",
+        "Expand(8,e2b)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-BRC-02",
+      "path_id": "auto_stagesplit_e2b",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "no store\u2192vbrc pair inside vecscope for StageSplit",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(8)",
+        "StageSplit",
+        "MaterializeBoundary@stage",
+        "Expand(8,e2b)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-RED-01",
+      "path_id": "ptoas_current",
+      "kind": "skip",
+      "ok": true,
+      "detail": "baseline slot \u2014 not algebra-driven (pto)",
+      "vmi_tag": "pto"
+    },
+    {
+      "pattern_id": "P-RED-01",
+      "path_id": "direct_vcgmax",
+      "kind": "emit_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "baseline emit; no expand rewrite",
+      "status": "legal_if_32b",
+      "source": null,
+      "morphs": [
+        "ToVLane(C)",
+        "Compact via vcgmax"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 2,
+      "ok": true,
+      "detail": "template emits VPTO"
+    },
+    {
+      "pattern_id": "P-RED-01",
+      "path_id": "fold_then_vcg",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "residency rewrite",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "KeepLive fold",
+        "ToVLane",
+        "vcgmax"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 2,
+      "ok": true,
+      "detail": "compile ok"
+    },
+    {
+      "pattern_id": "P-RED-01",
+      "path_id": "workaround_vcmax_tree",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "residency rewrite",
+      "status": "legal_but_not_min",
+      "source": null,
+      "morphs": [
+        "PartConvert",
+        "KeepLive",
+        "Compact via vcmax\u00d74"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 2,
+      "ok": true,
+      "detail": "compile ok"
+    },
+    {
+      "pattern_id": "P-RED-01",
+      "path_id": "infer_keeplive_vbrc",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "preferred_expand=vbrc must expand via vdup, not vselr",
+      "status": "partial_legalize",
+      "source": "inferred",
+      "morphs": [
+        "Compact(2)",
+        "Expand(2,vbrc)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 2,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "P-RED-01",
+      "path_id": "infer_keeplive_vselr",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vselr)",
+        "Expand(vbrc/vdup)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "",
+      "status": "partial_legalize",
+      "source": "inferred",
+      "morphs": [
+        "Compact(2)",
+        "Expand(2,vselr)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 2,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "P-RED-01",
+      "path_id": "infer_masked_recompute",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [],
+      "errors": [
+        "Expand(masked_recompute): missing_lowering in PTOAS-vmi"
+      ],
+      "expect_note": "missing_lowering",
+      "status": "missing_lowering",
+      "source": "inferred",
+      "morphs": [
+        "Compact(2)",
+        "Expand(2,masked_recompute)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-RED-01",
+      "path_id": "infer_materialize_brc",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [],
+      "errors": [
+        "Expand(2,brc)/BRC_BLK not lowered in current PTOAS (G=1 BRC_B* only). Use Expand(e2b) or Expand(vbrc).",
+        "Expand(2,brc) requests BRC_BLK, but current PTOAS only has direct BRC_B* for the full-vector G=1 case. Use Expand(8,e2b) for current ISA, or add BRC_BLK lowering."
+      ],
+      "expect_note": "missing_lowering",
+      "status": "missing_lowering",
+      "source": "inferred",
+      "morphs": [
+        "Compact(2)",
+        "MaterializeBoundary",
+        "Expand(2,brc)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-RED-01",
+      "path_id": "infer_materialize_e2b",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "materialize rewrite not legalizeable on this reducer fixture",
+      "status": "legal",
+      "source": "inferred",
+      "morphs": [
+        "Compact(2)",
+        "MaterializeBoundary",
+        "Expand(2,e2b)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 2,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-RED-01",
+      "path_id": "infer_proposed_vgroup_bcast",
+      "kind": "skip",
+      "ok": true,
+      "detail": "status=proposed_hw",
+      "status": "proposed_hw",
+      "source": "inferred",
+      "vmi_tag": "pto"
+    },
+    {
+      "pattern_id": "P-RED-01",
+      "path_id": "infer_stagesplit_e2b",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "StageSplit/e2b not legalizeable on this reducer fixture",
+      "status": "legal",
+      "source": "inferred",
+      "morphs": [
+        "Compact(2)",
+        "StageSplit",
+        "MaterializeBoundary@stage",
+        "Expand(2,e2b)",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 3,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-RED-01",
+      "path_id": "auto_keeplive_vbrc",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "preferred_expand=vbrc must expand via vdup, not vselr",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(2)",
+        "Expand(2,vbrc)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 2,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "P-RED-01",
+      "path_id": "auto_keeplive_vselr",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vselr)",
+        "Expand(vbrc/vdup)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(2)",
+        "Expand(2,vselr)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 2,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "P-RED-01",
+      "path_id": "auto_materialize_brc",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [],
+      "errors": [
+        "Expand(2,brc)/BRC_BLK not lowered in current PTOAS (G=1 BRC_B* only). Use Expand(e2b) or Expand(vbrc).",
+        "Expand(2,brc) requests BRC_BLK, but current PTOAS only has direct BRC_B* for the full-vector G=1 case. Use Expand(8,e2b) for current ISA, or add BRC_BLK lowering."
+      ],
+      "expect_note": "missing_lowering",
+      "status": "missing_lowering",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(2)",
+        "MaterializeBoundary@vf",
+        "Expand(2,brc)",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-RED-01",
+      "path_id": "auto_materialize_e2b_vf",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "materialize rewrite not legalizeable on this reducer fixture",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(2)",
+        "MaterializeBoundary@vf",
+        "Expand(2,e2b)",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 2,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-RED-01",
+      "path_id": "auto_stagesplit_e2b",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "StageSplit/e2b not legalizeable on this reducer fixture",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(2)",
+        "StageSplit",
+        "MaterializeBoundary@stage",
+        "Expand(2,e2b)",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 3,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-INT-01",
+      "path_id": "ptoas_current",
+      "kind": "skip",
+      "ok": true,
+      "detail": "baseline slot \u2014 not algebra-driven (pto)",
+      "vmi_tag": "pto"
+    },
+    {
+      "pattern_id": "P-INT-01",
+      "path_id": "lsu_fused",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": false,
+      "inferred": [
+        "Intlv(LSU)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "residency rewrite",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "Deintlv(LSU)",
+        "KeepLive\u00d72",
+        "Intlv(LSU)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile ok"
+    },
+    {
+      "pattern_id": "P-INT-01",
+      "path_id": "norm_exu",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": false,
+      "inferred": [
+        "Intlv(LSU)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "residency rewrite",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "KeepLive load",
+        "Deintlv(EXU)",
+        "Intlv(EXU)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile ok"
+    },
+    {
+      "pattern_id": "P-INT-01",
+      "path_id": "paired_only",
+      "kind": "emit_ok",
+      "compiled": true,
+      "contract_ok": false,
+      "inferred": [
+        "Intlv(LSU)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "baseline emit; no expand rewrite",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "Deintlv(paired)",
+        "Intlv(paired)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "template emits VPTO"
+    },
+    {
+      "pattern_id": "P-INT-01",
+      "path_id": "infer_intlv_pair",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": false,
+      "inferred": [
+        "Intlv(LSU)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "residency rewrite",
+      "status": "legal",
+      "source": "inferred",
+      "morphs": [
+        "Deintlv(LSU)",
+        "KeepLive",
+        "Intlv(LSU)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile ok"
+    },
+    {
+      "pattern_id": "P-INT-01",
+      "path_id": "auto_identity",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Intlv(LSU)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "residency rewrite",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "KeepLive"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile ok"
+    },
+    {
+      "pattern_id": "P-PACK-02",
+      "path_id": "ptoas_current",
+      "kind": "skip",
+      "ok": true,
+      "detail": "baseline slot \u2014 not algebra-driven (pto)",
+      "vmi_tag": "pto"
+    },
+    {
+      "pattern_id": "P-PACK-02",
+      "path_id": "exu_pack_norm",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "gallery morph Materialize without Expand(e2b|brc)",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "PartConvert",
+        "Pack(EXU)",
+        "MaterializeBoundary"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-PACK-02",
+      "path_id": "part_pk4",
+      "kind": "emit_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Pack(PK4)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "baseline emit; no expand rewrite",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "PartConvert",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "template emits VPTO"
+    },
+    {
+      "pattern_id": "P-PACK-02",
+      "path_id": "unpk4_roundtrip_ctrl",
+      "kind": "emit_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Pack(PK4)",
+        "Unpack(UNPK4)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "baseline emit; no expand rewrite",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "Unpack(UNPK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "template emits VPTO"
+    },
+    {
+      "pattern_id": "P-PACK-02",
+      "path_id": "infer_identity",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Pack(PK4)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "residency rewrite",
+      "status": "legal",
+      "source": "inferred",
+      "morphs": [
+        "KeepLive"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile ok"
+    },
+    {
+      "pattern_id": "P-PACK-02",
+      "path_id": "auto_identity",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Pack(PK4)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "residency rewrite",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "KeepLive"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile ok"
+    },
+    {
+      "pattern_id": "P-GATH-01",
+      "path_id": "ptoas_current",
+      "kind": "skip",
+      "ok": true,
+      "detail": "baseline slot \u2014 not algebra-driven (pto)",
+      "vmi_tag": "pto"
+    },
+    {
+      "pattern_id": "P-GATH-01",
+      "path_id": "materialize",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "gallery morph Materialize without Expand(e2b|brc)",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "MaterializeBoundary",
+        "KeepLive"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-GATH-01",
+      "path_id": "vgather2",
+      "kind": "emit_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "Gather"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "baseline emit; no expand rewrite",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "Gather"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "template emits VPTO"
+    },
+    {
+      "pattern_id": "P-GATH-01",
+      "path_id": "vselr",
+      "kind": "emit_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vselr)",
+        "Expand(vbrc/vdup)",
+        "Gather"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "baseline emit; no expand rewrite",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "Gather(vselr)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "template emits VPTO"
+    },
+    {
+      "pattern_id": "P-GATH-01",
+      "path_id": "infer_identity",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "Gather"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "residency rewrite",
+      "status": "legal",
+      "source": "inferred",
+      "morphs": [
+        "KeepLive"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile ok"
+    },
+    {
+      "pattern_id": "P-GATH-01",
+      "path_id": "auto_identity",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "Gather"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "residency rewrite",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "KeepLive"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile ok"
+    },
+    {
+      "pattern_id": "P-NZ-01",
+      "path_id": "ptoas_current",
+      "kind": "skip",
+      "ok": true,
+      "detail": "baseline slot \u2014 not algebra-driven (pto)",
+      "vmi_tag": "pto"
+    },
+    {
+      "pattern_id": "P-NZ-01",
+      "path_id": "block_stride",
+      "kind": "emit_ok",
+      "compiled": true,
+      "contract_ok": false,
+      "inferred": [
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vselr)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*",
+        "Gather"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "baseline emit; no expand rewrite",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "ToNZ(block_stride)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "template emits VPTO"
+    },
+    {
+      "pattern_id": "P-NZ-01",
+      "path_id": "explicit_transpose",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "MaterializeBoundary requires Expand(e2b|brc)",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "MaterializeBoundary",
+        "KeepLive"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-NZ-01",
+      "path_id": "vsstb",
+      "kind": "emit_ok",
+      "compiled": true,
+      "contract_ok": false,
+      "inferred": [
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vselr)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*",
+        "Gather"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "baseline emit; no expand rewrite",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "ToNZ"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "template emits VPTO"
+    },
+    {
+      "pattern_id": "P-NZ-01",
+      "path_id": "infer_keeplive_vbrc",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*",
+        "Gather"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "preferred_expand=vbrc must expand via vdup, not vselr",
+      "status": "partial_legalize",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,vbrc)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "P-NZ-01",
+      "path_id": "infer_keeplive_vselr",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vselr)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*",
+        "Gather"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "",
+      "status": "partial_legalize",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,vselr)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "P-NZ-01",
+      "path_id": "infer_masked_recompute",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [],
+      "errors": [
+        "Expand(masked_recompute): missing_lowering in PTOAS-vmi"
+      ],
+      "expect_note": "missing_lowering",
+      "status": "missing_lowering",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,masked_recompute)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-NZ-01",
+      "path_id": "infer_materialize_brc",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [],
+      "errors": [
+        "Expand(8,brc)/BRC_BLK not lowered in current PTOAS (G=1 BRC_B* only). Use Expand(e2b) or Expand(vbrc).",
+        "Expand(8,brc) requests BRC_BLK, but current PTOAS only has direct BRC_B* for the full-vector G=1 case. Use Expand(8,e2b) for current ISA, or add BRC_BLK lowering."
+      ],
+      "expect_note": "missing_lowering",
+      "status": "missing_lowering",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "MaterializeBoundary",
+        "Expand(8,brc)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-NZ-01",
+      "path_id": "infer_materialize_e2b",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "NZ fixture lacks compact-store\u2192vbrc materialize pair",
+      "status": "legal",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "MaterializeBoundary",
+        "Expand(8,e2b)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-NZ-01",
+      "path_id": "infer_proposed_vgroup_bcast",
+      "kind": "skip",
+      "ok": true,
+      "detail": "status=proposed_hw",
+      "status": "proposed_hw",
+      "source": "inferred",
+      "vmi_tag": "pto"
+    },
+    {
+      "pattern_id": "P-NZ-01",
+      "path_id": "infer_stagesplit_e2b",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "NZ fixture lacks StageSplit surface",
+      "status": "legal",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "StageSplit",
+        "MaterializeBoundary@stage",
+        "Expand(8,e2b)",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-NZ-01",
+      "path_id": "auto_keeplive_vbrc",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*",
+        "Gather"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "preferred_expand=vbrc must expand via vdup, not vselr",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,vbrc)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "P-NZ-01",
+      "path_id": "auto_keeplive_vselr",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Deintlv(LSU)",
+        "Intlv(LSU)",
+        "Pack(PK4)",
+        "Pack(part/PK4)",
+        "Expand(vselr)",
+        "Expand(vbrc/vdup)",
+        "ToVLane+vcg*",
+        "Gather"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,vselr)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "P-NZ-01",
+      "path_id": "auto_materialize_brc",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [],
+      "errors": [
+        "Expand(8,brc)/BRC_BLK not lowered in current PTOAS (G=1 BRC_B* only). Use Expand(e2b) or Expand(vbrc).",
+        "Expand(8,brc) requests BRC_BLK, but current PTOAS only has direct BRC_B* for the full-vector G=1 case. Use Expand(8,e2b) for current ISA, or add BRC_BLK lowering."
+      ],
+      "expect_note": "missing_lowering",
+      "status": "missing_lowering",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(8)",
+        "MaterializeBoundary@vf",
+        "Expand(8,brc)",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-NZ-01",
+      "path_id": "auto_materialize_e2b_vf",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "NZ fixture lacks compact-store\u2192vbrc materialize pair",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(8)",
+        "MaterializeBoundary@vf",
+        "Expand(8,e2b)",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-NZ-01",
+      "path_id": "auto_stagesplit_e2b",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "NZ fixture lacks StageSplit surface",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(8)",
+        "StageSplit",
+        "MaterializeBoundary@stage",
+        "Expand(8,e2b)",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-ID-01",
+      "path_id": "ptoas_current",
+      "kind": "skip",
+      "ok": true,
+      "detail": "baseline slot \u2014 not algebra-driven (pto)",
+      "vmi_tag": "pto"
+    },
+    {
+      "pattern_id": "P-ID-01",
+      "path_id": "keeplive",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "(no layout tokens matched \u2014 see raw IR)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "residency rewrite",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "KeepLive",
+        "KeepLive"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile ok"
+    },
+    {
+      "pattern_id": "P-ID-01",
+      "path_id": "spurious_materialize",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "intentional negative: Materialize without Expand",
+      "status": "legal_but_worse",
+      "source": null,
+      "morphs": [
+        "MaterializeBoundary",
+        "KeepLive"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "P-ID-01",
+      "path_id": "infer_identity",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "(no layout tokens matched \u2014 see raw IR)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "residency rewrite",
+      "status": "legal",
+      "source": "inferred",
+      "morphs": [
+        "KeepLive"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile ok"
+    },
+    {
+      "pattern_id": "P-ID-01",
+      "path_id": "auto_identity",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "(no layout tokens matched \u2014 see raw IR)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "residency rewrite",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "KeepLive"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile ok"
+    },
+    {
+      "pattern_id": "Q-VMI-03",
+      "path_id": "ptoas_current",
+      "kind": "skip",
+      "ok": true,
+      "detail": "baseline slot \u2014 not algebra-driven (pto)",
+      "vmi_tag": "pto"
+    },
+    {
+      "pattern_id": "Q-VMI-03",
+      "path_id": "compact_ld_vbrc",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "layout contract / ensure_layout materialization gap for ui8 slots",
+      "status": "partial_legalize",
+      "source": null,
+      "morphs": [
+        "KeepLive",
+        "Expand(8,vbrc)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "Q-VMI-03",
+      "path_id": "direct_e2b",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "Expand(e2b) without MaterializeBoundary is refused",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "Expand(8,e2b)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "Q-VMI-03",
+      "path_id": "vselr",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Pack(PK4)",
+        "Unpack(UNPK4)",
+        "Pack(part/PK4)",
+        "Expand(vselr)",
+        "Expand(vbrc/vdup)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "",
+      "status": "partial_legalize",
+      "source": null,
+      "morphs": [
+        "Expand(8,vselr)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "Q-VMI-03",
+      "path_id": "infer_keeplive_vbrc",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "ui8 slots layout contract gap on Expand(vbrc)",
+      "status": "partial_legalize",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,vbrc)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "Q-VMI-03",
+      "path_id": "infer_keeplive_vselr",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Pack(PK4)",
+        "Unpack(UNPK4)",
+        "Pack(part/PK4)",
+        "Expand(vselr)",
+        "Expand(vbrc/vdup)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "",
+      "status": "partial_legalize",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,vselr)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "Q-VMI-03",
+      "path_id": "infer_masked_recompute",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [],
+      "errors": [
+        "Expand(masked_recompute): missing_lowering in PTOAS-vmi"
+      ],
+      "expect_note": "missing_lowering",
+      "status": "missing_lowering",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,masked_recompute)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "Q-VMI-03",
+      "path_id": "infer_materialize_brc",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [],
+      "errors": [
+        "Expand(8,brc)/BRC_BLK not lowered in current PTOAS (G=1 BRC_B* only). Use Expand(e2b) or Expand(vbrc).",
+        "Expand(8,brc) requests BRC_BLK, but current PTOAS only has direct BRC_B* for the full-vector G=1 case. Use Expand(8,e2b) for current ISA, or add BRC_BLK lowering."
+      ],
+      "expect_note": "missing_lowering",
+      "status": "missing_lowering",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "MaterializeBoundary",
+        "Expand(8,brc)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "Q-VMI-03",
+      "path_id": "infer_materialize_e2b",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "Q-VMI-03 template has grouped vbrc but no compact group store",
+      "status": "legal",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "MaterializeBoundary",
+        "Expand(8,e2b)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "Q-VMI-03",
+      "path_id": "infer_proposed_vgroup_bcast",
+      "kind": "skip",
+      "ok": true,
+      "detail": "status=proposed_hw",
+      "status": "proposed_hw",
+      "source": "inferred",
+      "vmi_tag": "pto"
+    },
+    {
+      "pattern_id": "Q-VMI-03",
+      "path_id": "infer_stagesplit_e2b",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "no store\u2192vbrc inside vecscope",
+      "status": "legal",
+      "source": "inferred",
+      "morphs": [
+        "Compact(8)",
+        "StageSplit",
+        "MaterializeBoundary@stage",
+        "Expand(8,e2b)",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "Q-VMI-03",
+      "path_id": "auto_keeplive_vbrc",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "ui8 slots layout contract gap on Expand(vbrc)",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,vbrc)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "Q-VMI-03",
+      "path_id": "auto_keeplive_vselr",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "Pack(PK4)",
+        "Unpack(UNPK4)",
+        "Pack(part/PK4)",
+        "Expand(vselr)",
+        "Expand(vbrc/vdup)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(8)",
+        "Expand(8,vselr)",
+        "KeepLive",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 1,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "Q-VMI-03",
+      "path_id": "auto_materialize_brc",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [],
+      "errors": [
+        "Expand(8,brc)/BRC_BLK not lowered in current PTOAS (G=1 BRC_B* only). Use Expand(e2b) or Expand(vbrc).",
+        "Expand(8,brc) requests BRC_BLK, but current PTOAS only has direct BRC_B* for the full-vector G=1 case. Use Expand(8,e2b) for current ISA, or add BRC_BLK lowering."
+      ],
+      "expect_note": "missing_lowering",
+      "status": "missing_lowering",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(8)",
+        "MaterializeBoundary@vf",
+        "Expand(8,brc)",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "Q-VMI-03",
+      "path_id": "auto_materialize_e2b_vf",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "no compact group store surface",
+      "status": "missing_lowering",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(8)",
+        "MaterializeBoundary@vf",
+        "Expand(8,e2b)",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "Q-VMI-03",
+      "path_id": "auto_stagesplit_e2b",
+      "kind": "reject",
+      "compiled": false,
+      "contract_ok": false,
+      "inferred": [],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "no store\u2192vbrc inside vecscope",
+      "status": "missing_lowering",
+      "source": "auto_infer",
+      "morphs": [
+        "Compact(8)",
+        "StageSplit",
+        "MaterializeBoundary@stage",
+        "Expand(8,e2b)",
+        "Pack(PK4)"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "rejected as expected"
+    },
+    {
+      "pattern_id": "TK-MHC-RED-01",
+      "path_id": "ptoas_current",
+      "kind": "skip",
+      "ok": true,
+      "detail": "baseline slot \u2014 not algebra-driven (pto)",
+      "vmi_tag": "pto"
+    },
+    {
+      "pattern_id": "TK-MHC-RED-01",
+      "path_id": "keeplive",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "(no layout tokens matched \u2014 see raw IR)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "residency rewrite",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "KeepLive"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "compile ok"
+    },
+    {
+      "pattern_id": "TK-MHC-RED-01",
+      "path_id": "materialize_inner",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "(no layout tokens matched \u2014 see raw IR)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "gallery MHC Materialize@inner applies (membar)",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "MaterializeBoundary@inner"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "TK-MHC-RED-01",
+      "path_id": "split_outer",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "(no layout tokens matched \u2014 see raw IR)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "residency rewrite",
+      "status": "legal",
+      "source": null,
+      "morphs": [
+        "Split(i_mhc,2)@outer"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "compile ok"
+    },
+    {
+      "pattern_id": "TK-MHC-RED-01",
+      "path_id": "infer_identity",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "(no layout tokens matched \u2014 see raw IR)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "residency rewrite",
+      "status": "legal",
+      "source": "inferred",
+      "morphs": [
+        "KeepLive"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "compile ok"
+    },
+    {
+      "pattern_id": "TK-MHC-RED-01",
+      "path_id": "auto_mhc_inner",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "(no layout tokens matched \u2014 see raw IR)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "Materialize@inner + mem_bar",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "MaterializeBoundary@inner"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "TK-MHC-RED-01",
+      "path_id": "auto_mhc_keeplive",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "(no layout tokens matched \u2014 see raw IR)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "MHC KeepLive hoist mix-acc",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "KeepLive"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "compile+contract ok"
+    },
+    {
+      "pattern_id": "TK-MHC-RED-01",
+      "path_id": "auto_mhc_split_b2",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "(no layout tokens matched \u2014 see raw IR)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "residency rewrite",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "Split(i_mhc,2)@outer"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "compile ok"
+    },
+    {
+      "pattern_id": "TK-MHC-RED-01",
+      "path_id": "auto_mhc_split_b4",
+      "kind": "compile_ok",
+      "compiled": true,
+      "contract_ok": true,
+      "inferred": [
+        "(no layout tokens matched \u2014 see raw IR)"
+      ],
+      "transforms": [
+        "applied via PTOAS --vmi-layout-mode=override (compiler-owned layout plan; no explorer regex rewrite)"
+      ],
+      "errors": [],
+      "expect_note": "residency rewrite",
+      "status": "legal",
+      "source": "auto_infer",
+      "morphs": [
+        "Split(i_mhc,4)@outer"
+      ],
+      "vmi_tag": "pto",
+      "n_vecscopes": 0,
+      "ok": true,
+      "detail": "compile ok"
+    }
+  ]
+}

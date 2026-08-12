@@ -1,0 +1,293 @@
+[
+  {
+    "case": "per_token_cast_g8",
+    "benchmark_id": "Q-VMI-01",
+    "family": "group_expand",
+    "mode": "per_token",
+    "G": 8,
+    "K": 2,
+    "current_path": "ub_brc",
+    "best_seed_path": "oracle_vgroup_bcast",
+    "best_score": 2.0,
+    "ranking": [
+      {
+        "name": "oracle_vgroup_bcast",
+        "score": 2.0,
+        "mi": 2,
+        "detail": "mi=2, lat~14 (stub)"
+      },
+      {
+        "name": "vbrc",
+        "score": 8.0,
+        "mi": 2.0,
+        "detail": "mi=2.0, lat~20, slide_ops=2"
+      },
+      {
+        "name": "vselr",
+        "score": 34.0,
+        "mi": 3.0,
+        "detail": "mi=3.0, lat~56, +index_vreg"
+      },
+      {
+        "name": "ub_brc",
+        "score": 46.0,
+        "mi": 4.0,
+        "detail": "mi=4.0, lat~18, extra_vf=1, pad_tax=0.0"
+      }
+    ],
+    "oracle_value_vs_current": {
+      "oracle_vgroup_bcast": {
+        "legal": true,
+        "score_delta": 44.0,
+        "mi_delta": 2.0,
+        "wins": true
+      },
+      "oracle_vcgmax_bcast": {
+        "legal": false
+      }
+    }
+  },
+  {
+    "case": "per_token_same_vf",
+    "benchmark_id": "Q-VMI-01-same-vf-variant",
+    "family": "group_expand",
+    "mode": "per_token",
+    "G": 8,
+    "K": 2,
+    "current_path": "ub_brc",
+    "best_seed_path": "ub_brc",
+    "best_score": 2.0,
+    "ranking": [
+      {
+        "name": "ub_brc",
+        "score": 2.0,
+        "mi": 4.0,
+        "detail": "mi=4.0, lat~18, extra_vf=0, pad_tax=0.0"
+      },
+      {
+        "name": "oracle_vgroup_bcast",
+        "score": 2.0,
+        "mi": 2,
+        "detail": "mi=2, lat~14 (stub)"
+      },
+      {
+        "name": "vbrc",
+        "score": 8.0,
+        "mi": 2.0,
+        "detail": "mi=2.0, lat~20, slide_ops=2"
+      },
+      {
+        "name": "vselr",
+        "score": 34.0,
+        "mi": 3.0,
+        "detail": "mi=3.0, lat~56, +index_vreg"
+      }
+    ],
+    "oracle_value_vs_current": {
+      "oracle_vgroup_bcast": {
+        "legal": true,
+        "score_delta": 0.0,
+        "mi_delta": 2.0,
+        "wins": false
+      },
+      "oracle_vcgmax_bcast": {
+        "legal": false
+      }
+    }
+  },
+  {
+    "case": "per_block_cast_g4",
+    "benchmark_id": "Q-VMI-02",
+    "family": "group_expand",
+    "mode": "per_block",
+    "G": 4,
+    "K": 1,
+    "current_path": "ub_brc",
+    "best_seed_path": "ub_brc",
+    "best_score": 1.0,
+    "ranking": [
+      {
+        "name": "ub_brc",
+        "score": 1.0,
+        "mi": 2.0,
+        "detail": "mi=2.0, lat~9, extra_vf=0, pad_tax=0.0"
+      },
+      {
+        "name": "oracle_vgroup_bcast",
+        "score": 1.0,
+        "mi": 1,
+        "detail": "mi=1, lat~7 (stub)"
+      },
+      {
+        "name": "vbrc",
+        "score": 4.0,
+        "mi": 1.0,
+        "detail": "mi=1.0, lat~10, slide_ops=1"
+      },
+      {
+        "name": "vselr",
+        "score": 18.0,
+        "mi": 2.0,
+        "detail": "mi=2.0, lat~28, +index_vreg"
+      }
+    ],
+    "oracle_value_vs_current": {
+      "oracle_vgroup_bcast": {
+        "legal": true,
+        "score_delta": 0.0,
+        "mi_delta": 1.0,
+        "wins": false
+      },
+      "oracle_vcgmax_bcast": {
+        "legal": false
+      }
+    }
+  },
+  {
+    "case": "cast_back_g8",
+    "benchmark_id": "Q-VMI-03",
+    "family": "group_expand",
+    "mode": "cast_back",
+    "G": 8,
+    "K": 2,
+    "current_path": "vbrc",
+    "best_seed_path": "ub_brc",
+    "best_score": 2.0,
+    "ranking": [
+      {
+        "name": "ub_brc",
+        "score": 2.0,
+        "mi": 4.0,
+        "detail": "mi=4.0, lat~18, extra_vf=0, pad_tax=0.0"
+      },
+      {
+        "name": "oracle_vgroup_bcast",
+        "score": 2.0,
+        "mi": 2,
+        "detail": "mi=2, lat~14 (stub)"
+      },
+      {
+        "name": "vbrc",
+        "score": 8.0,
+        "mi": 2.0,
+        "detail": "mi=2.0, lat~20, slide_ops=2"
+      },
+      {
+        "name": "vselr",
+        "score": 34.0,
+        "mi": 3.0,
+        "detail": "mi=3.0, lat~56, +index_vreg"
+      }
+    ],
+    "oracle_value_vs_current": {
+      "oracle_vgroup_bcast": {
+        "legal": true,
+        "score_delta": 6.0,
+        "mi_delta": 0.0,
+        "wins": true
+      },
+      "oracle_vcgmax_bcast": {
+        "legal": false
+      }
+    }
+  },
+  {
+    "case": "mhc_post_scalar_brc",
+    "benchmark_id": "TK-MHC-01",
+    "family": "scalar_bcast",
+    "mode": "mhc_post",
+    "G": 1,
+    "K": 1,
+    "current_path": "scalar_brc_ld",
+    "best_seed_path": "scalar_brc_ld",
+    "best_score": 0.5,
+    "ranking": [
+      {
+        "name": "scalar_brc_ld",
+        "score": 0.5,
+        "mi": 1.0,
+        "detail": "mi=1, lat~9, mem-resident BRC"
+      },
+      {
+        "name": "scalar_vdup",
+        "score": 1.0,
+        "mi": 1.0,
+        "detail": "mi=1, lat~7, live scalar"
+      }
+    ],
+    "oracle_value_vs_current": {
+      "oracle_vgroup_bcast": {
+        "legal": false
+      },
+      "oracle_vcgmax_bcast": {
+        "legal": false
+      }
+    }
+  },
+  {
+    "case": "mhc_pre_apply_mix_scalar_brc",
+    "benchmark_id": "TK-MHC-02",
+    "family": "scalar_bcast",
+    "mode": "mhc_pre_apply_mix",
+    "G": 1,
+    "K": 1,
+    "current_path": "scalar_brc_ld",
+    "best_seed_path": "scalar_brc_ld",
+    "best_score": 0.5,
+    "ranking": [
+      {
+        "name": "scalar_brc_ld",
+        "score": 0.5,
+        "mi": 1.0,
+        "detail": "mi=1, lat~9, mem-resident BRC"
+      },
+      {
+        "name": "scalar_vdup",
+        "score": 1.0,
+        "mi": 1.0,
+        "detail": "mi=1, lat~7, live scalar"
+      }
+    ],
+    "oracle_value_vs_current": {
+      "oracle_vgroup_bcast": {
+        "legal": false
+      },
+      "oracle_vcgmax_bcast": {
+        "legal": false
+      }
+    }
+  },
+  {
+    "case": "p_brc_01_scalar",
+    "benchmark_id": "P-BRC-01",
+    "family": "scalar_bcast",
+    "mode": "scalar_add",
+    "G": 1,
+    "K": 1,
+    "current_path": "scalar_brc_ld",
+    "best_seed_path": "scalar_brc_ld",
+    "best_score": 0.5,
+    "ranking": [
+      {
+        "name": "scalar_brc_ld",
+        "score": 0.5,
+        "mi": 1.0,
+        "detail": "mi=1, lat~9, mem-resident BRC"
+      },
+      {
+        "name": "scalar_vdup",
+        "score": 1.0,
+        "mi": 1.0,
+        "detail": "mi=1, lat~7, live scalar"
+      }
+    ],
+    "oracle_value_vs_current": {
+      "oracle_vgroup_bcast": {
+        "legal": false
+      },
+      "oracle_vcgmax_bcast": {
+        "legal": false
+      }
+    }
+  }
+]

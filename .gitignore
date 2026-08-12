@@ -1,0 +1,17 @@
+# Runtime / local
+**/__pycache__/
+**/*.pyc
+.venv/
+venv/
+*.egg-info/
+
+# Explorer job artifacts (regenerate locally)
+layout_algebra/explorer/runs/
+layout_algebra/heatmaps/opsim/
+layout_algebra/heatmaps/exact_ca/
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp

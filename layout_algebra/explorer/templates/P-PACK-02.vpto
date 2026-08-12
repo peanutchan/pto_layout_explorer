@@ -1,0 +1,52 @@
+module attributes {pto.backend = "vpto", pto.target_arch = "a5"} {
+  module attributes {pto.backend = "vpto", pto.kernel_kind = #pto.kernel_kind<vector>, pto.target_arch = "a5"} {
+    func.func @vmi_trunci_s32_to_s8_nosat_basic_kernel(%arg0: !pto.ptr<si32, gm>, %arg1: !pto.ptr<si8, gm>) attributes {pto.kernel} {
+      %false = arith.constant false
+      %c4096_i64 = arith.constant 4096 : i64
+      %c1024_i64 = arith.constant 1024 : i64
+      %c256_i64 = arith.constant 256 : i64
+      %c1_i64 = arith.constant 1 : i64
+      %c0_i64 = arith.constant 0 : i64
+      %c0 = arith.constant 0 : index
+      %c64 = arith.constant 64 : index
+      %c128 = arith.constant 128 : index
+      %c192 = arith.constant 192 : index
+      %0 = pto.castptr %c0_i64 : i64 -> !pto.ptr<si32, ub>
+      %1 = pto.castptr %c4096_i64 : i64 -> !pto.ptr<si8, ub>
+      pto.copy_gm_to_ubuf %arg0, %0, %c0_i64, %c1_i64, %c1024_i64, %c0_i64, %c0_i64, %false, %c0_i64, %c1024_i64, %c1024_i64 : !pto.ptr<si32, gm>, !pto.ptr<si32, ub>, i64, i64, i64, i64, i64, i1, i64, i64, i64
+      pto.copy_gm_to_ubuf %arg1, %1, %c0_i64, %c1_i64, %c256_i64, %c0_i64, %c0_i64, %false, %c0_i64, %c256_i64, %c256_i64 : !pto.ptr<si8, gm>, !pto.ptr<si8, ub>, i64, i64, i64, i64, i64, i1, i64, i64, i64
+      pto.set_flag[<PIPE_MTE2>, <PIPE_V>, <EVENT_ID0>]
+      pto.wait_flag[<PIPE_MTE2>, <PIPE_V>, <EVENT_ID0>]
+      pto.vecscope {
+        %result = pto.vlds %0[%c0] : !pto.ptr<si32, ub> -> !pto.vreg<64xsi32>
+        %result_0 = pto.vlds %0[%c64] : !pto.ptr<si32, ub> -> !pto.vreg<64xsi32>
+        %result_1 = pto.vlds %0[%c128] : !pto.ptr<si32, ub> -> !pto.vreg<64xsi32>
+        %result_2 = pto.vlds %0[%c192] : !pto.ptr<si32, ub> -> !pto.vreg<64xsi32>
+        %2 = pto.vbitcast %result : !pto.vreg<64xsi32> -> !pto.vreg<64xui32>
+        %3 = pto.vbitcast %result_0 : !pto.vreg<64xsi32> -> !pto.vreg<64xui32>
+        %4 = pto.vbitcast %result_1 : !pto.vreg<64xsi32> -> !pto.vreg<64xui32>
+        %5 = pto.vbitcast %result_2 : !pto.vreg<64xsi32> -> !pto.vreg<64xui32>
+        %6 = pto.pset_b32 "PAT_ALL" : !pto.mask<b32>
+        %7 = pto.vcvt %2, %6 {part = "P0", sat = "NOSAT"} : !pto.vreg<64xui32>, !pto.mask<b32> -> !pto.vreg<256xui8>
+        %8 = pto.vcvt %3, %6 {part = "P0", sat = "NOSAT"} : !pto.vreg<64xui32>, !pto.mask<b32> -> !pto.vreg<256xui8>
+        %9 = pto.vcvt %4, %6 {part = "P0", sat = "NOSAT"} : !pto.vreg<64xui32>, !pto.mask<b32> -> !pto.vreg<256xui8>
+        %10 = pto.vcvt %5, %6 {part = "P0", sat = "NOSAT"} : !pto.vreg<64xui32>, !pto.mask<b32> -> !pto.vreg<256xui8>
+        %11 = pto.vbitcast %7 : !pto.vreg<256xui8> -> !pto.vreg<256xsi8>
+        %12 = pto.vbitcast %8 : !pto.vreg<256xui8> -> !pto.vreg<256xsi8>
+        %13 = pto.vbitcast %9 : !pto.vreg<256xui8> -> !pto.vreg<256xsi8>
+        %14 = pto.vbitcast %10 : !pto.vreg<256xui8> -> !pto.vreg<256xsi8>
+        %15 = pto.pge_b32 "PAT_VL64" : !pto.mask<b32>
+        pto.vsts %11, %1[%c0], %15 {dist = "PK4_B32"} : !pto.vreg<256xsi8>, !pto.ptr<si8, ub>, !pto.mask<b32>
+        pto.vsts %12, %1[%c64], %15 {dist = "PK4_B32"} : !pto.vreg<256xsi8>, !pto.ptr<si8, ub>, !pto.mask<b32>
+        pto.vsts %13, %1[%c128], %15 {dist = "PK4_B32"} : !pto.vreg<256xsi8>, !pto.ptr<si8, ub>, !pto.mask<b32>
+        pto.vsts %14, %1[%c192], %15 {dist = "PK4_B32"} : !pto.vreg<256xsi8>, !pto.ptr<si8, ub>, !pto.mask<b32>
+      }
+      pto.set_flag[<PIPE_V>, <PIPE_MTE3>, <EVENT_ID0>]
+      pto.wait_flag[<PIPE_V>, <PIPE_MTE3>, <EVENT_ID0>]
+      pto.copy_ubuf_to_gm %1, %arg1, %c0_i64, %c1_i64, %c256_i64, %c0_i64, %c256_i64, %c256_i64 : !pto.ptr<si8, ub>, !pto.ptr<si8, gm>, i64, i64, i64, i64, i64, i64
+      pto.barrier <PIPE_ALL>
+      return
+    }
+  }
+}
+

@@ -1,0 +1,62 @@
+{
+  "n_cells": 22,
+  "statuses": {
+    "offline_pass": 22
+  },
+  "measure": {
+    "skipped_no_npu": 22
+  },
+  "per_mode": [
+    {
+      "mode": "cast_back",
+      "best_cell": "cast_back__compact_st_brc_e2b_ld__G4",
+      "best_path": "compact_st_brc_e2b_ld",
+      "best_score": 1.0,
+      "worst_cell": "cast_back__keeplive_vselr__G8",
+      "worst_path": "keeplive_vselr",
+      "worst_score": 34.0,
+      "oracle_best": "oracle_vcgmax_bcast"
+    },
+    {
+      "mode": "per_block",
+      "best_cell": "per_block__compact_st_brc_e2b_ld__G4",
+      "best_path": "compact_st_brc_e2b_ld",
+      "best_score": 1.0,
+      "worst_cell": "per_block__keeplive_vselr__G8",
+      "worst_path": "keeplive_vselr",
+      "worst_score": 34.0,
+      "oracle_best": "oracle_vcgmax_bcast"
+    },
+    {
+      "mode": "per_token",
+      "best_cell": "per_token__keeplive_vbrc__G4",
+      "best_path": "keeplive_vbrc",
+      "best_score": 4.0,
+      "worst_cell": "per_token__split_vf__G8",
+      "worst_path": "split_vf",
+      "worst_score": 46.0,
+      "oracle_best": "oracle_vcgmax_bcast"
+    }
+  ],
+  "b2_claims": [
+    {
+      "claim": "H1_vgroup_bcast_on_split_heavy",
+      "ok": true,
+      "detail": "split_vf@46.0 vs keeplive_vbrc@8.0"
+    },
+    {
+      "claim": "same_vf_ub_brc_near_optimal",
+      "ok": true,
+      "detail": "per_block compact@1.0"
+    },
+    {
+      "claim": "cast_back_prefer_e2b_sw_over_vbrc",
+      "ok": true,
+      "detail": "ub_brc/E2B@2.0 vs vbrc@8.0"
+    }
+  ],
+  "calibration": "partial_wave1_offline",
+  "note": "Scores are cost_model predictions; msprof skipped_no_npu on this host. Promote to calibrated only after device ranks.",
+  "weight_changes": [],
+  "all_claims_ok": true
+}

@@ -1,0 +1,59 @@
+{
+  "revision": "calibrated-20260808",
+  "calibration": "calibrated",
+  "calibration_level": "soft_anchor_wave1_offline",
+  "weight_changes": [],
+  "gates": [
+    {
+      "gate": "wave1_claims",
+      "ok": true,
+      "detail": [
+        {
+          "claim": "H1_vgroup_bcast_on_split_heavy",
+          "ok": true,
+          "detail": "split_vf@46.0 vs keeplive_vbrc@8.0"
+        },
+        {
+          "claim": "same_vf_ub_brc_near_optimal",
+          "ok": true,
+          "detail": "per_block compact@1.0"
+        },
+        {
+          "claim": "cast_back_prefer_e2b_sw_over_vbrc",
+          "ok": true,
+          "detail": "ub_brc/E2B@2.0 vs vbrc@8.0"
+        }
+      ]
+    },
+    {
+      "gate": "Q-VMI-01_vgroup_bcast_wins",
+      "ok": true,
+      "detail": {
+        "legal": true,
+        "score_delta": 44.0,
+        "mi_delta": 2.0,
+        "wins": true
+      }
+    },
+    {
+      "gate": "Q-VMI-02_small_hw_uplift",
+      "ok": true,
+      "detail": {
+        "legal": true,
+        "score_delta": 0.0,
+        "mi_delta": 1.0,
+        "wins": false
+      }
+    },
+    {
+      "gate": "TK-MHC-01_scalar_brc_best",
+      "ok": true,
+      "detail": "scalar_brc_ld"
+    }
+  ],
+  "all_gates_ok": true,
+  "caps_path": "/home/happybot/projects/tilelang-deepseek/docs/ascend/layout_algebra/target_caps_a5.calibrated.yaml",
+  "ranking_path": "/home/happybot/projects/tilelang-deepseek/docs/ascend/layout_algebra/heatmaps/calibrated_ranking.json",
+  "wave1_fit": "/home/happybot/projects/tilelang-deepseek/docs/ascend/layout_algebra/heatmaps/wave1_fit.json",
+  "anchors": "/home/happybot/projects/tilelang-deepseek/docs/ascend/layout_algebra/heatmaps/measured_anchors.json"
+}

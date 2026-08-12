@@ -1,0 +1,293 @@
+latency_cyc:
+  norm_ld_st: 9
+  arith_pipe_v: 7
+  reduce_dup_pipe_v: 7
+  vselr_permute: 28
+  intlv_st: 12
+  vgather2: 27
+  vgatherb: 21
+  vscatter: 17
+slide_latency_cyc:
+  vbrc: 10
+  vcgmax: 15
+  vcmax: 15
+  vcadd: 21
+  vcgadd: 15
+  vdintlv: 10
+  vintlv: 10
+  vpack: 10
+exu_shuffle_cost:
+  vbrc:
+    lat: 10
+    slide_weight: 4.0
+    mi: 1
+  vselr:
+    lat: 28
+    slide_weight: 4.0
+    mi: 1
+    thruput_vs_intlv: 0.25
+  vdintlv:
+    mi: 1
+    lat: 10
+    slide_weight: 4.0
+  vintlv:
+    mi: 1
+    lat: 10
+    slide_weight: 4.0
+  vpack:
+    mi: 1
+    lat: 10
+    slide_weight: 4.0
+oracle_hw:
+  vgroup_bcast:
+    mi_per_K: 1
+    lat: 7
+    dep: 1
+  vcgmax_bcast:
+    mi_per_K: 1
+    lat: 7
+    dep: 1
+  vcgadd_bcast:
+    mi_per_K: 1
+    lat: 7
+    dep: 1
+layout_score_weights:
+  w_slide: 4.0
+  w_ldst: 1.0
+  w_live: 2.0
+  w_vf: 44.0
+  w_membar: 20.0
+  w_ub: 0.5
+  w_scalar_brc: 0.5
+  w_vdup: 1.0
+  tie_break: spill_e2b
+vf_split_penalty_cyc: 44
+target: Ascend950PR_9599
+revision: calibrated-opsim-20260808
+calibration: calibrated
+physical:
+  E_v:
+    f32: 8
+    bf16: 16
+    f16: 16
+    i8: 32
+    fp8: 32
+  VL_per_vreg:
+    f32: 64
+    bf16: 128
+    f16: 128
+    i8: 256
+    fp8: 256
+  vreg_arch: 32
+  vreg_budget_fusion: 24
+  preg_arch: 8
+  preg_budget_fusion: 6
+  K_core_profile_max: 4
+issue:
+  vlds_norm_per_cyc: 2
+  vlds_special_per_cyc: 1
+  vsts_per_cyc: 1
+  vlds_vsts_pair: 1+1
+  slide_exq0_per_cyc: 1
+  arith_dual_per_cyc: 2
+ub_bytes_per_cycle:
+  rd: 25.0
+  wr: 24.0
+  effective_wall: 13.0
+lsu_dist_modes:
+  NORM:
+    present: true
+    mi: 1.0
+    lat: 9
+  UNPK:
+    present: true
+    mi: 1.0
+    lat: 9
+  DINTLV:
+    present: true
+    mi: 1.0
+    lat: 9
+  BRC:
+    present: true
+    mi: 1.0
+    lat: 9
+  BRC_BLK:
+    present: true
+    mi: 1.0
+    lat: 9
+  E2B:
+    present: true
+    mi: 1.0
+    lat: 9
+  PK4:
+    present: true
+    mi: 1.0
+    lat: 9
+  INTLV:
+    present: true
+    mi: 1.0
+    lat: 12
+benchmark_tiers:
+  T0_controls:
+  - Q-CI-PT-01
+  - Q-CI-PT-02
+  - Q-CI-CAST-*
+  - TK-MHC-01
+  - TK-MHC-02
+  - TK-MOE-01
+  - TK-SWI-01
+  - P-ID-01
+  - P-ID-02
+  - P-ID-03
+  T1_v1_algebra:
+  - P-BRC-01
+  - P-BRC-02
+  - P-BRC-03
+  - P-RED-01
+  - P-RED-01B
+  - P-RED-02
+  - P-INT-01
+  - P-INT-02
+  - P-INT-03
+  - P-INT-04
+  - P-PACK-01
+  - P-PACK-02
+  - P-PACK-03
+  - P-PACK-04
+  T2_stage_boundary:
+  - Q-VMI-01
+  - Q-VMI-02
+  - Q-VMI-03
+  - Q-VMI-04
+  - P-BRC-04
+  T3_v2_controls:
+  - P-GATH-01
+  - P-GATH-02
+  - P-GATH-03
+  - P-NZ-01
+  - P-NZ-02
+  - P-NZ-03
+  - TK-MHC-03
+  - TK-MOE-02
+  - TK-MOE-03
+ca_regression_cases:
+- id: per_token_cast_g8
+  benchmark_id: Q-VMI-01
+  mode: per_token
+  G: 8
+  dtype: bf16
+  K: 2
+  paths:
+  - ub_brc
+  - vbrc
+  - vselr
+  - oracle_vgroup_bcast
+  invalid_paths:
+    oracle_vcgmax_bcast: reciprocal/encode between reduce and broadcast
+- id: per_block_cast_g4
+  benchmark_id: Q-VMI-02
+  mode: per_block
+  G: 4
+  dtype: bf16
+  K: 1
+  paths:
+  - ub_brc
+  - vbrc
+  - vselr
+  - oracle_vgroup_bcast
+  invalid_paths:
+    oracle_vcgmax_bcast: reciprocal/encode between reduce and broadcast
+- id: cast_back_g8
+  benchmark_id: Q-VMI-03
+  mode: cast_back
+  G: 8
+  dtype: bf16
+  K: 2
+  paths:
+  - vbrc
+  - ub_e2b
+  - oracle_vgroup_bcast
+  invalid_paths:
+    oracle_vcgmax_bcast: cast-back has no group reduce
+- id: topk_g1_vs_g2
+  benchmark_id: supplemental-topk
+  mode: topk
+  G:
+  - 1
+  - 2
+  note: msprof elem/cyc anchor
+calibration_notes:
+- "TK-MHC-01 near ASC \u2192 keep w_scalar_brc < w_vdup for mem-resident scalars"
+- Q-VMI-01 ASC/VMI=1.013 near parity; keep w_vf=44.0
+- "Q-VMI-02 near ASC on same-VF ub_brc \u2192 do not inflate w_ldst"
+- "Q-VMI-03 competitive with vbrc \u2192 P0-SW compiler E2B before ISA"
+- "TK-MHC-03 ~0.3\xD7 ASC excluded from grouped-bcast HW value"
+- "TK-MOE g2/g1 packing win is schedule, not Compact\u2194Expand morph"
+- P-RED-01 +352% keeps direct group-reduce as morph priority (not fused bcast)
+- wave-1 22/22 offline_pass; B2 claims hold on cost_model ranks; msprof pending NPU
+- 'calibrated soft calibrated-20260808: wave1 claims=True cells=22; device_msprof=false'
+sw_preferences:
+  cast_back: compiler_e2b_before_new_hw
+  per_block_same_vf: keep_ub_brc
+  per_token_split: prefer_keeplive_or_vgroup_bcast_hw
+exclude_from_hw_value:
+- TK-MHC-03
+packing_anchors:
+  topk_g1_ratio: 1.039
+  topk_g2_ratio: 1.347
+  g2_over_g1: 1.296
+wave1:
+  cells: 22
+  status: offline_pass
+  all_claims_ok: true
+  fit: heatmaps/wave1_fit.json
+calibration_level: soft_opsim_ca
+calibration_evidence:
+  wave1_cells: 22
+  wave1_all_claims_ok: true
+  anchors:
+  - P-BRC-01
+  - P-BRC-02
+  - P-RED-01
+  - Q-VMI-01
+  - Q-VMI-02
+  - Q-VMI-03
+  - TK-MHC-01
+  - TK-MHC-03
+  - TK-MOE-01
+  - TK-MOE-02
+  - TK-MOE-03
+  - TK-SWI-01
+  device_msprof: false
+  note: 'Soft+opsim CA: critical wave-1 path ranks from msprof op simulator Ascend950PR_9599.'
+  opsim_ca: true
+  opsim_fit:
+    n_opsim_cells: 7
+    cells:
+    - cast_back__compact_st_brc_e2b_ld__G8
+    - cast_back__keeplive_vbrc__G8
+    - per_block__compact_st_brc_e2b_ld__G8
+    - per_block__keeplive_vbrc__G8
+    - per_token__compact_st_brc_e2b_ld__G8
+    - per_token__keeplive_vbrc__G8
+    - per_token__split_vf__G8
+    all_ok: true
+    claims:
+    - claim: cast_back_E2B_beats_vbrc
+      ok: true
+      detail: compact=3.3684 vbrc=2.7826
+    - claim: per_block_keeplive_beats_ub_spill
+      ok: true
+      detail: vbrc=1.9122 ub=1.7965
+    - claim: per_token_keeplive_beats_split_vf
+      ok: true
+      detail: 'vbrc=1.9122 split=1.7965 (H1: avoid forced split)'
+    - claim: per_token_compact_eq_split_builder
+      ok: true
+      detail: compact=1.7964912280701755 split=1.7964912280701755
+    note: vselr cells currently compile-illegal on this TileLang/PTOAS stack; ui8
+      SF group_store omitted from quant morph microbench.
+residual_gate:
+  rank_agreement_required: true
+  max_score_residual: 8.0
+  wave1_claims_must_pass: true

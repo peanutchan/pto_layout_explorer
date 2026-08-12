@@ -1,0 +1,590 @@
+{
+  "n_cells": 70,
+  "n_scored": 70,
+  "claims": [
+    {
+      "rule": "R1",
+      "benchmark_id": "P-BRC-01",
+      "ok": true,
+      "detail": "best=scalar_brc_ld@0.5 prefer=scalar_brc_ld"
+    },
+    {
+      "rule": "R1",
+      "benchmark_id": "Q-CI-PT-01",
+      "ok": true,
+      "detail": "best=scalar_brc_ld@0.5 prefer=scalar_brc_ld"
+    },
+    {
+      "rule": "R1",
+      "benchmark_id": "TK-MHC-01",
+      "ok": true,
+      "detail": "best=scalar_brc_ld@0.5 prefer=scalar_brc_ld"
+    },
+    {
+      "rule": "R1",
+      "benchmark_id": "TK-MHC-02",
+      "ok": true,
+      "detail": "best=scalar_brc_ld@0.5 prefer=scalar_brc_ld"
+    },
+    {
+      "rule": "R2",
+      "benchmark_id": "P-QUANT-01",
+      "ok": true,
+      "detail": "best=direct_vcg@2.142857142857143 prefer=direct_vcg"
+    },
+    {
+      "rule": "R2",
+      "benchmark_id": "P-RED-01",
+      "ok": true,
+      "detail": "direct@2.142857142857143 < masked@12.571428571428571"
+    },
+    {
+      "rule": "R2",
+      "benchmark_id": "P-RED-01B",
+      "ok": true,
+      "detail": "best=direct_vcg@2.142857142857143 prefer=direct_vcg"
+    },
+    {
+      "rule": "R3",
+      "benchmark_id": "P-BRC-02",
+      "ok": true,
+      "detail": "best=compact_st_brc_e2b_ld@1.0 (host_tile must not win)"
+    },
+    {
+      "rule": "R3",
+      "benchmark_id": "P-BRC-03",
+      "ok": true,
+      "detail": "best=compact_st_brc_e2b_ld@1.0 (host_tile must not win)"
+    },
+    {
+      "rule": "R3",
+      "benchmark_id": "Q-VMI-01",
+      "ok": true,
+      "detail": "best=compact_st_brc_e2b_ld@1.0 (host_tile must not win)"
+    },
+    {
+      "rule": "R3",
+      "benchmark_id": "Q-VMI-02",
+      "ok": true,
+      "detail": "best=compact_st_brc_e2b_ld@1.0 (host_tile must not win)"
+    },
+    {
+      "rule": "R3",
+      "benchmark_id": "Q-VMI-03",
+      "ok": true,
+      "detail": "best=compact_st_brc_e2b_ld@1.0 (host_tile must not win)"
+    },
+    {
+      "rule": "R3+R9",
+      "benchmark_id": "P-BRC-04",
+      "ok": true,
+      "detail": "best=compact_st_brc_e2b_ld@1.0 prefer=compact_st_brc_e2b_ld"
+    },
+    {
+      "rule": "R3+R9",
+      "benchmark_id": "Q-VMI-01",
+      "ok": true,
+      "detail": "best=compact_st_brc_e2b_ld@1.0 prefer=compact_st_brc_e2b_ld"
+    },
+    {
+      "rule": "R3+R9",
+      "benchmark_id": "Q-VMI-02",
+      "ok": true,
+      "detail": "best=compact_st_brc_e2b_ld@1.0 prefer=compact_st_brc_e2b_ld"
+    },
+    {
+      "rule": "R3+R9",
+      "benchmark_id": "Q-VMI-03",
+      "ok": true,
+      "detail": "best=compact_st_brc_e2b_ld@1.0 prefer=compact_st_brc_e2b_ld"
+    },
+    {
+      "rule": "R4",
+      "benchmark_id": "P-INT-01",
+      "ok": true,
+      "detail": "best=lsu_dintlv_intlv@1.0 prefer=lsu_dintlv_intlv"
+    },
+    {
+      "rule": "R4",
+      "benchmark_id": "P-INT-02",
+      "ok": true,
+      "detail": "best=lsu_dintlv_intlv@1.0 prefer=lsu_dintlv_intlv"
+    },
+    {
+      "rule": "R4",
+      "benchmark_id": "P-INT-03",
+      "ok": true,
+      "detail": "best=lsu_dintlv_intlv@1.0 prefer=lsu_dintlv_intlv"
+    },
+    {
+      "rule": "R4",
+      "benchmark_id": "P-INT-04",
+      "ok": true,
+      "detail": "best=lsu_dintlv_intlv@1.0 prefer=lsu_dintlv_intlv"
+    },
+    {
+      "rule": "R4",
+      "benchmark_id": "P-QUANT-02",
+      "ok": true,
+      "detail": "best=lsu_dintlv_intlv@1.0 prefer=lsu_dintlv_intlv"
+    },
+    {
+      "rule": "R5+R6",
+      "benchmark_id": "P-PACK-01",
+      "ok": true,
+      "detail": "best=lsu_pk_unpk_part@1.0 prefer=lsu_pk_unpk_part"
+    },
+    {
+      "rule": "R5+R6",
+      "benchmark_id": "P-PACK-02",
+      "ok": true,
+      "detail": "best=lsu_pk_unpk_part@1.0 prefer=lsu_pk_unpk_part"
+    },
+    {
+      "rule": "R5+R6",
+      "benchmark_id": "P-PACK-03",
+      "ok": true,
+      "detail": "best=lsu_pk_unpk_part@1.0 prefer=lsu_pk_unpk_part"
+    },
+    {
+      "rule": "R5+R6",
+      "benchmark_id": "P-PACK-04",
+      "ok": true,
+      "detail": "best=lsu_pk_unpk_part@1.0 prefer=lsu_pk_unpk_part"
+    }
+  ],
+  "all_claims_ok": true,
+  "per_group": [
+    {
+      "rule": "R1",
+      "benchmark_id": "P-BRC-01",
+      "ranking": [
+        {
+          "variant": "scalar_brc_ld",
+          "score": 0.5
+        },
+        {
+          "variant": "scalar_vdup",
+          "score": 1.0
+        }
+      ]
+    },
+    {
+      "rule": "R1",
+      "benchmark_id": "Q-CI-PT-01",
+      "ranking": [
+        {
+          "variant": "scalar_brc_ld",
+          "score": 0.5
+        },
+        {
+          "variant": "scalar_vdup",
+          "score": 1.0
+        }
+      ]
+    },
+    {
+      "rule": "R1",
+      "benchmark_id": "TK-MHC-01",
+      "ranking": [
+        {
+          "variant": "scalar_brc_ld",
+          "score": 0.5
+        },
+        {
+          "variant": "scalar_vdup",
+          "score": 1.0
+        }
+      ]
+    },
+    {
+      "rule": "R1",
+      "benchmark_id": "TK-MHC-02",
+      "ranking": [
+        {
+          "variant": "scalar_brc_ld",
+          "score": 0.5
+        },
+        {
+          "variant": "scalar_vdup",
+          "score": 1.0
+        }
+      ]
+    },
+    {
+      "rule": "R2",
+      "benchmark_id": "P-QUANT-01",
+      "ranking": [
+        {
+          "variant": "direct_vcg",
+          "score": 2.142857142857143
+        },
+        {
+          "variant": "fold_vcg",
+          "score": 2.642857142857143
+        },
+        {
+          "variant": "materialize_reduce",
+          "score": 4.142857142857142
+        },
+        {
+          "variant": "masked_workaround",
+          "score": 12.571428571428571
+        }
+      ]
+    },
+    {
+      "rule": "R2",
+      "benchmark_id": "P-RED-01",
+      "ranking": [
+        {
+          "variant": "direct_vcg",
+          "score": 2.142857142857143
+        },
+        {
+          "variant": "fold_vcg",
+          "score": 2.642857142857143
+        },
+        {
+          "variant": "materialize_reduce",
+          "score": 4.142857142857142
+        },
+        {
+          "variant": "masked_workaround",
+          "score": 12.571428571428571
+        }
+      ]
+    },
+    {
+      "rule": "R2",
+      "benchmark_id": "P-RED-01B",
+      "ranking": [
+        {
+          "variant": "direct_vcg",
+          "score": 2.142857142857143
+        },
+        {
+          "variant": "fold_vcg",
+          "score": 2.642857142857143
+        },
+        {
+          "variant": "materialize_reduce",
+          "score": 4.142857142857142
+        },
+        {
+          "variant": "masked_workaround",
+          "score": 12.571428571428571
+        }
+      ]
+    },
+    {
+      "rule": "R3",
+      "benchmark_id": "P-BRC-02",
+      "ranking": [
+        {
+          "variant": "compact_st_brc_e2b_ld",
+          "score": 1.0
+        },
+        {
+          "variant": "keeplive_vbrc",
+          "score": 4.0
+        },
+        {
+          "variant": "keeplive_vselr",
+          "score": 18.0
+        },
+        {
+          "variant": "host_tile",
+          "score": 100.25
+        }
+      ]
+    },
+    {
+      "rule": "R3",
+      "benchmark_id": "P-BRC-03",
+      "ranking": [
+        {
+          "variant": "compact_st_brc_e2b_ld",
+          "score": 1.0
+        },
+        {
+          "variant": "keeplive_vbrc",
+          "score": 4.0
+        },
+        {
+          "variant": "keeplive_vselr",
+          "score": 18.0
+        },
+        {
+          "variant": "host_tile",
+          "score": 100.25
+        }
+      ]
+    },
+    {
+      "rule": "R3",
+      "benchmark_id": "Q-VMI-01",
+      "ranking": [
+        {
+          "variant": "compact_st_brc_e2b_ld",
+          "score": 1.0
+        },
+        {
+          "variant": "keeplive_vbrc",
+          "score": 4.0
+        },
+        {
+          "variant": "keeplive_vselr",
+          "score": 18.0
+        },
+        {
+          "variant": "host_tile",
+          "score": 100.25
+        }
+      ]
+    },
+    {
+      "rule": "R3",
+      "benchmark_id": "Q-VMI-02",
+      "ranking": [
+        {
+          "variant": "compact_st_brc_e2b_ld",
+          "score": 1.0
+        },
+        {
+          "variant": "keeplive_vbrc",
+          "score": 4.0
+        },
+        {
+          "variant": "keeplive_vselr",
+          "score": 18.0
+        },
+        {
+          "variant": "host_tile",
+          "score": 100.25
+        }
+      ]
+    },
+    {
+      "rule": "R3",
+      "benchmark_id": "Q-VMI-03",
+      "ranking": [
+        {
+          "variant": "compact_st_brc_e2b_ld",
+          "score": 1.0
+        },
+        {
+          "variant": "keeplive_vbrc",
+          "score": 4.0
+        },
+        {
+          "variant": "keeplive_vselr",
+          "score": 18.0
+        },
+        {
+          "variant": "host_tile",
+          "score": 100.25
+        }
+      ]
+    },
+    {
+      "rule": "R3+R9",
+      "benchmark_id": "P-BRC-04",
+      "ranking": [
+        {
+          "variant": "compact_st_brc_e2b_ld",
+          "score": 1.0
+        },
+        {
+          "variant": "keeplive_exu",
+          "score": 4.0
+        },
+        {
+          "variant": "split_vf",
+          "score": 45.0
+        }
+      ]
+    },
+    {
+      "rule": "R3+R9",
+      "benchmark_id": "Q-VMI-01",
+      "ranking": [
+        {
+          "variant": "compact_st_brc_e2b_ld",
+          "score": 1.0
+        },
+        {
+          "variant": "keeplive_exu",
+          "score": 4.0
+        },
+        {
+          "variant": "split_vf",
+          "score": 45.0
+        }
+      ]
+    },
+    {
+      "rule": "R3+R9",
+      "benchmark_id": "Q-VMI-02",
+      "ranking": [
+        {
+          "variant": "compact_st_brc_e2b_ld",
+          "score": 1.0
+        },
+        {
+          "variant": "keeplive_exu",
+          "score": 4.0
+        },
+        {
+          "variant": "split_vf",
+          "score": 45.0
+        }
+      ]
+    },
+    {
+      "rule": "R3+R9",
+      "benchmark_id": "Q-VMI-03",
+      "ranking": [
+        {
+          "variant": "compact_st_brc_e2b_ld",
+          "score": 1.0
+        },
+        {
+          "variant": "keeplive_exu",
+          "score": 4.0
+        },
+        {
+          "variant": "split_vf",
+          "score": 45.0
+        }
+      ]
+    },
+    {
+      "rule": "R4",
+      "benchmark_id": "P-INT-01",
+      "ranking": [
+        {
+          "variant": "lsu_dintlv_intlv",
+          "score": 1.0
+        },
+        {
+          "variant": "norm_exu_shuffle",
+          "score": 5.0
+        }
+      ]
+    },
+    {
+      "rule": "R4",
+      "benchmark_id": "P-INT-02",
+      "ranking": [
+        {
+          "variant": "lsu_dintlv_intlv",
+          "score": 1.0
+        },
+        {
+          "variant": "norm_exu_shuffle",
+          "score": 5.0
+        }
+      ]
+    },
+    {
+      "rule": "R4",
+      "benchmark_id": "P-INT-03",
+      "ranking": [
+        {
+          "variant": "lsu_dintlv_intlv",
+          "score": 1.0
+        },
+        {
+          "variant": "norm_exu_shuffle",
+          "score": 5.0
+        }
+      ]
+    },
+    {
+      "rule": "R4",
+      "benchmark_id": "P-INT-04",
+      "ranking": [
+        {
+          "variant": "lsu_dintlv_intlv",
+          "score": 1.0
+        },
+        {
+          "variant": "norm_exu_shuffle",
+          "score": 5.0
+        }
+      ]
+    },
+    {
+      "rule": "R4",
+      "benchmark_id": "P-QUANT-02",
+      "ranking": [
+        {
+          "variant": "lsu_dintlv_intlv",
+          "score": 1.0
+        },
+        {
+          "variant": "norm_exu_shuffle",
+          "score": 5.0
+        }
+      ]
+    },
+    {
+      "rule": "R5+R6",
+      "benchmark_id": "P-PACK-01",
+      "ranking": [
+        {
+          "variant": "lsu_pk_unpk_part",
+          "score": 1.0
+        },
+        {
+          "variant": "exu_pack_norm",
+          "score": 5.0
+        }
+      ]
+    },
+    {
+      "rule": "R5+R6",
+      "benchmark_id": "P-PACK-02",
+      "ranking": [
+        {
+          "variant": "lsu_pk_unpk_part",
+          "score": 1.0
+        },
+        {
+          "variant": "exu_pack_norm",
+          "score": 5.0
+        }
+      ]
+    },
+    {
+      "rule": "R5+R6",
+      "benchmark_id": "P-PACK-03",
+      "ranking": [
+        {
+          "variant": "lsu_pk_unpk_part",
+          "score": 1.0
+        },
+        {
+          "variant": "exu_pack_norm",
+          "score": 5.0
+        }
+      ]
+    },
+    {
+      "rule": "R5+R6",
+      "benchmark_id": "P-PACK-04",
+      "ranking": [
+        {
+          "variant": "lsu_pk_unpk_part",
+          "score": 1.0
+        },
+        {
+          "variant": "exu_pack_norm",
+          "score": 5.0
+        }
+      ]
+    }
+  ],
+  "note": "L1 offline caps-derived ordinal ranks; device msprof pending"
+}

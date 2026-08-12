@@ -1,0 +1,628 @@
+{
+  "version": 1,
+  "title": "Layout Algebra Explorer patterns",
+  "note": "Seed for Compiler-Explorer-style tool. Cost hints optional; solver hooks later.",
+  "patterns": [
+    {
+      "id": "Q-VMI-01",
+      "title": "per_token_cast compact recip \u2192 expand apply",
+      "rules": [
+        "R2",
+        "R3",
+        "R5",
+        "R9"
+      ],
+      "family": "quant",
+      "dtype": "bf16\u2192fp8",
+      "G": 8,
+      "logical_ir": "%amax = pto.vmi.vcmax %x {group = 8}           // \u2192 compact(G=8)\n%recip = pto.vmi.vdiv %one, %amax               // KeepLive on compact\n%y = pto.vmi.vmul %x, %recip_exp                // needs expand(G=8)\n%out = pto.vmi.vstore %y {pack = PK4}           // Pack",
+      "layout_space": "compact(G=8) \u2192 expand(G=8) \u2192 pack",
+      "paths": [
+        {
+          "id": "compact_st_brc",
+          "label": "Materialize + BRC_BLK (not lowered)",
+          "status": "missing_lowering",
+          "morphs": [
+            "Compact(8)",
+            "MaterializeBoundary",
+            "Expand(8,brc)",
+            "KeepLive",
+            "Pack(PK4)"
+          ],
+          "mi_ir": "// INTENT FRAGMENT — not a VF entry / not CA IR\n// … VF0 already did: load x → abs → vcmax{group=8} → recip\n// MaterializeBoundary (end VF0):\nvsts %recip, %recip_ub {group=8}\n// VF1 expand+apply (cannot start VF with orphan vsts):\nvlds %x\nvlds %recip_exp, %recip_ub {dist_mode=brc, group=8}\nvmul %y, %x, %recip_exp\n// pack/store q …\n// CA: wave-1 factory per_token__compact_st_brc_e2b_ld__G8",
+          "cost_hint": 46.0,
+          "cost_note": "offline oracle only; current PTOAS has no G=8 BRC_BLK lowering",
+          "default_compare": false
+        },
+        {
+          "id": "compact_st_e2b",
+          "label": "Materialize + E2B",
+          "status": "legal",
+          "morphs": [
+            "Compact(8)",
+            "MaterializeBoundary",
+            "Expand(8,e2b)",
+            "KeepLive",
+            "Pack(PK4)"
+          ],
+          "mi_ir": "// INTENT FRAGMENT — not a VF entry / not CA IR\n// … VF0: reduce+recip → compact store\nvsts %recip, %recip_ub {group=8}\n// VF1:\nvlds %recip_exp, %recip_ub {dist=E2B_B*}\nvmul …\n// CA shares factory per_token__compact_st_brc_e2b_ld__G8 today",
+          "cost_hint": 46.0,
+          "cost_note": "same LSU family as BRC in soft model",
+          "default_compare": true
+        },
+        {
+          "id": "keeplive_vbrc",
+          "label": "KeepLive + Expand(vbrc)",
+          "status": "partial_legalize",
+          "morphs": [
+            "Compact(8)",
+            "Expand(8,vbrc)",
+            "KeepLive",
+            "Pack(PK4)"
+          ],
+          "mi_ir": "// INTENT FRAGMENT — single VF factory (keeplive_vbrc)\n// … vcmax → recip compact kept live …\nvdup/vbrc %recip_exp, %recip_compact\nvmul %y, %x, %recip_exp\n// pack …\n// CA: per_token__keeplive_vbrc__G8",
+          "cost_hint": 8.0,
+          "cost_note": "cost-model candidate; historical CA dump actually contains VSELR",
+          "default_compare": true
+        },
+        {
+          "id": "keeplive_vselr",
+          "label": "KeepLive + Expand(vselr)",
+          "status": "partial_legalize",
+          "morphs": [
+            "Compact(8)",
+            "Expand(8,vselr)",
+            "KeepLive",
+            "Pack(PK4)"
+          ],
+          "mi_ir": "// INTENT FRAGMENT — not a VF entry\nvselr %recip_exp, %recip_compact, %idx\nvmul %y, %x, %recip_exp\n// CA cell: per_token__keeplive_vselr__G8 (may be unmeasured)",
+          "cost_hint": 34.0,
+          "cost_note": "legalize gaps on some stacks"
+        },
+        {
+          "id": "split_vf",
+          "label": "StageSplit + Materialize + E2B",
+          "status": "legal_manual",
+          "morphs": [
+            "Compact(8)",
+            "StageSplit",
+            "MaterializeBoundary",
+            "Expand(8,e2b)",
+            "Pack(PK4)"
+          ],
+          "mi_ir": "// INTENT FRAGMENT — StageSplit is the point\n// VF0: reduce+recip → vsts compact\n// VF1: E2B expand → apply → pack\n// opsim log confirms dist:E2B_B16\n// CA: per_token__split_vf__G8",
+          "cost_hint": 46.0,
+          "cost_note": "extra_vf=1 penalty in cost model"
+        },
+        {
+          "id": "masked_recompute",
+          "label": "Expand(masked_recompute)",
+          "status": "missing_lowering",
+          "morphs": [
+            "Compact(8)",
+            "Expand(8,masked_recompute)"
+          ],
+          "mi_ir": "// no MI lowering in PTOAS-vmi today",
+          "cost_hint": null
+        },
+        {
+          "id": "oracle_vgroup_bcast",
+          "label": "proposed vgroup_bcast",
+          "status": "proposed_hw",
+          "morphs": [
+            "Compact(8)",
+            "Expand(8,proposed_vgroup_bcast)"
+          ],
+          "mi_ir": "// proposed: single MI expand without MaterializeBoundary",
+          "cost_hint": 2.0,
+          "cost_note": "B2 oracle"
+        }
+      ]
+    },
+    {
+      "id": "Q-CI-PT-01",
+      "title": "per_token cast single VF (vdupv + PK4)",
+      "rules": [
+        "R0",
+        "R1",
+        "R5"
+      ],
+      "family": "quant_ci",
+      "dtype": "bf16\u2192fp8",
+      "G": 1,
+      "logical_ir": "%m = pto.vmi.vcmax %x\n%s = pto.vmi.vbrc %m                    // scalar expand\n%y = pto.vmi.vmul %x, %s\npto.vmi.vstore %y {pack}",
+      "layout_space": "contig \u2192 expand(1) \u2192 pack",
+      "paths": [
+        {
+          "id": "vdupv_pk4",
+          "label": "KeepLive + vdupv + PK4",
+          "status": "legal",
+          "morphs": [
+            "KeepLive",
+            "Expand(1,vbrc)",
+            "Pack(PK4)"
+          ],
+          "mi_ir": "vcmax %m, %x\nvdupv %s, %m\nvmul %y, %x, %s\nvsts %y, %out {dist=PK4_B32}",
+          "cost_hint": 1.0,
+          "default_compare": true
+        },
+        {
+          "id": "brc_load",
+          "label": "scalar BRC reload",
+          "status": "legal",
+          "morphs": [
+            "MaterializeBoundary",
+            "Expand(1,brc)",
+            "Pack(PK4)"
+          ],
+          "mi_ir": "vcmax %m, %x\nvsts %m, %tmp\nvlds %s, %tmp {dist=BRC_B16}\nvmul %y, %x, %s\nvsts %y, %out {dist=PK4_B32}",
+          "cost_hint": 10.0,
+          "default_compare": true
+        },
+        {
+          "id": "exu_pack_norm",
+          "label": "EXU pack + NORM store",
+          "status": "legal",
+          "morphs": [
+            "KeepLive",
+            "Expand(1,vbrc)",
+            "Pack(EXU)",
+            "MaterializeBoundary"
+          ],
+          "mi_ir": "vdupv %s, %m\nvmul %y, %x, %s\nvpack %yp, %y\nvsts %yp, %out {dist=NORM_B8}",
+          "cost_hint": 12.0,
+          "default_compare": true
+        }
+      ]
+    },
+    {
+      "id": "P-BRC-02",
+      "title": "BlkScaleMul hoisted BRC_BLK",
+      "rules": [
+        "R0",
+        "R3"
+      ],
+      "family": "broadcast",
+      "dtype": "f16",
+      "G": 16,
+      "logical_ir": "%scales = pto.vmi.vload %ub_scales        // compact 16\n%s = pto.vmi.vbrc %scales {group=16}      // expand once\n// KeepLive %s across 128 row vmuls",
+      "layout_space": "compact \u2192 expand(G) + KeepLive",
+      "paths": [
+        {
+          "id": "hoist_brc_blk",
+          "label": "hoisted BRC_BLK (measured win)",
+          "status": "legal",
+          "morphs": [
+            "Expand(16,brc)",
+            "KeepLive\u00d7128"
+          ],
+          "mi_ir": "vlds %s, %ub_scales {dist=BRC_BLK}   // once\n// loop:\nvmul %y_i, %x_i, %s",
+          "cost_hint": 183,
+          "cost_note": "0804 cycles (win \u221226%)",
+          "default_compare": true
+        },
+        {
+          "id": "per_row_reload",
+          "label": "per-row BRC reload",
+          "status": "legal",
+          "morphs": [
+            "Expand(16,brc)\u00d7128"
+          ],
+          "mi_ir": "// loop:\nvlds %s, %ub_scales {dist=BRC_BLK}\nvmul %y_i, %x_i, %s",
+          "cost_hint": 246,
+          "cost_note": "baseline-ish higher traffic",
+          "default_compare": true
+        },
+        {
+          "id": "exu_expand",
+          "label": "EXU Expand(vselr/vbrc)",
+          "status": "legal",
+          "morphs": [
+            "Expand(16,vselr|vbrc)",
+            "KeepLive"
+          ],
+          "mi_ir": "vselr/vbrc %s, %scales_compact, \u2026\nvmul %y_i, %x_i, %s",
+          "cost_hint": null,
+          "default_compare": true
+        },
+        {
+          "id": "host_tile",
+          "label": "HostTile (control only)",
+          "status": "control_only",
+          "morphs": [
+            "HostTile"
+          ],
+          "mi_ir": "// host pre-tiles scales to full VL\nvlds %s, %ub {dist=NORM}\nvmul \u2026",
+          "cost_hint": null,
+          "cost_note": "P-BRC-03 contract \u2014 not a device morph win"
+        }
+      ]
+    },
+    {
+      "id": "P-RED-01",
+      "title": "AmaxPerBlock workaround vs vcgmax",
+      "rules": [
+        "R2",
+        "R6"
+      ],
+      "family": "reduce",
+      "dtype": "bf16",
+      "G": 8,
+      "logical_ir": "%m = pto.vmi.vcmax %x {group=C}   // block amax",
+      "layout_space": "contig/vlane \u2192 compact",
+      "paths": [
+        {
+          "id": "workaround_vcmax_tree",
+          "label": "current: masks/vsel + 4\u00d7vcmax",
+          "status": "legal_but_not_min",
+          "morphs": [
+            "PartConvert",
+            "KeepLive",
+            "Compact via vcmax\u00d74"
+          ],
+          "mi_ir": "vcvt \u2026\nvsel \u2026\nvcmax \u00d7 4\nvsts sparse",
+          "cost_hint": 1488,
+          "cost_note": "0804 negative anchor +352%",
+          "default_compare": true
+        },
+        {
+          "id": "direct_vcgmax",
+          "label": "ToVLane + vcgmax",
+          "status": "legal_if_32b",
+          "morphs": [
+            "ToVLane(C)",
+            "Compact via vcgmax"
+          ],
+          "mi_ir": "// require C*sizeof(T)%32==0\nvcgmax %m, %x\nvsts %m, %out",
+          "cost_hint": 329,
+          "cost_note": "target vs workaround",
+          "default_compare": true
+        },
+        {
+          "id": "fold_then_vcg",
+          "label": "fold + vcgmax",
+          "status": "legal",
+          "morphs": [
+            "KeepLive fold",
+            "ToVLane",
+            "vcgmax"
+          ],
+          "mi_ir": "vmax tree \u2026\nvcgmax %m, %folded",
+          "cost_hint": null,
+          "default_compare": true
+        }
+      ]
+    },
+    {
+      "id": "P-INT-01",
+      "title": "DINTLV load \u2192 scale \u2192 INTLV store",
+      "rules": [
+        "R4",
+        "R5"
+      ],
+      "family": "interleave",
+      "dtype": "f16",
+      "G": 2,
+      "logical_ir": "%e,%o = pto.vmi.vload %ub {dintlv}\n%e2 = pto.vmi.vmul %e, %s\n%o2 = pto.vmi.vmul %o, %s\npto.vmi.vstore %e2, %o2 {intlv}",
+      "layout_space": "mem intlv \u2194 deinterleave \u2194 mem intlv",
+      "paths": [
+        {
+          "id": "lsu_fused",
+          "label": "LSU DINTLV / INTLV",
+          "status": "legal",
+          "morphs": [
+            "Deintlv(LSU)",
+            "KeepLive\u00d72",
+            "Intlv(LSU)"
+          ],
+          "mi_ir": "%e,%o = vldsx2 %ub {dist=DINTLV_B16}\nvmul %e2, %e, %s\nvmul %o2, %o, %s\nvstsx2 %e2, %o2, %ub_out {dist=INTLV_B16}",
+          "cost_hint": 55,
+          "cost_note": "family \u221244%",
+          "default_compare": true
+        },
+        {
+          "id": "norm_exu",
+          "label": "NORM + EXU vdintlv/vintlv",
+          "status": "legal",
+          "morphs": [
+            "KeepLive load",
+            "Deintlv(EXU)",
+            "Intlv(EXU)"
+          ],
+          "mi_ir": "vlds %a,%b NORM\n%vd = vdintlv %a, %b\n\u2026\nvintlv \u2026\nvsts NORM",
+          "cost_hint": 99,
+          "default_compare": true
+        },
+        {
+          "id": "paired_only",
+          "label": "vldsx2/vstsx2 transport (P-INT-04)",
+          "status": "legal",
+          "morphs": [
+            "Deintlv(paired)",
+            "Intlv(paired)"
+          ],
+          "mi_ir": "vldsx2 \u2026 DINTLV\nvstsx2 \u2026 INTLV",
+          "cost_hint": 317,
+          "cost_note": "P-INT-04 measured family",
+          "default_compare": true
+        }
+      ]
+    },
+    {
+      "id": "P-PACK-02",
+      "title": "f32\u2192i8 radix-4 PART + PK4",
+      "rules": [
+        "R5",
+        "R6"
+      ],
+      "family": "pack",
+      "dtype": "f32\u2192i8",
+      "G": 4,
+      "logical_ir": "%i = pto.vmi.vcvt %x : f32\u2192i32\npto.vmi.vstore %i {pack=PK4}",
+      "layout_space": "contig \u2192 part \u2192 pack",
+      "paths": [
+        {
+          "id": "part_pk4",
+          "label": "PartConvert + PK4 store",
+          "status": "legal",
+          "morphs": [
+            "PartConvert",
+            "Pack(PK4)"
+          ],
+          "mi_ir": "vcvt %i, %x {sat}\nvsts %i, %out {dist=PK4_B32}",
+          "cost_hint": 733,
+          "default_compare": true
+        },
+        {
+          "id": "exu_pack_norm",
+          "label": "EXU pack + NORM",
+          "status": "legal",
+          "morphs": [
+            "PartConvert",
+            "Pack(EXU)",
+            "MaterializeBoundary"
+          ],
+          "mi_ir": "vcvt \u2026\nvpack \u2026\nvsts NORM_B8",
+          "cost_hint": 751,
+          "default_compare": true
+        },
+        {
+          "id": "unpk4_roundtrip_ctrl",
+          "label": "UNPK4 reverse (control)",
+          "status": "legal",
+          "morphs": [
+            "Unpack(UNPK4)"
+          ],
+          "mi_ir": "vlds %w, %mem {dist=UNPK4}",
+          "cost_hint": null,
+          "default_compare": true
+        }
+      ]
+    },
+    {
+      "id": "P-GATH-01",
+      "title": "indexed block gather",
+      "rules": [
+        "R7"
+      ],
+      "family": "gather",
+      "dtype": "f32",
+      "G": 1,
+      "logical_ir": "%y = pto.vmi.vgather %mem, %idx",
+      "layout_space": "mem+index \u2192 contig",
+      "paths": [
+        {
+          "id": "vgather2",
+          "label": "Gather \u2192 vgather2",
+          "status": "legal",
+          "morphs": [
+            "Gather"
+          ],
+          "mi_ir": "vgather2 %y, %mem, %idx",
+          "cost_hint": 573,
+          "default_compare": true
+        },
+        {
+          "id": "vselr",
+          "label": "Gather via vselr",
+          "status": "legal",
+          "morphs": [
+            "Gather(vselr)"
+          ],
+          "mi_ir": "vselr %y, %src, %idx",
+          "cost_hint": null,
+          "default_compare": true
+        },
+        {
+          "id": "materialize",
+          "label": "Materialize + contig load",
+          "status": "legal",
+          "morphs": [
+            "MaterializeBoundary",
+            "KeepLive"
+          ],
+          "mi_ir": "// scatter gather into contig UB then NORM load\nvlds %y, %tmp {dist=NORM}",
+          "cost_hint": null,
+          "default_compare": true
+        }
+      ]
+    },
+    {
+      "id": "P-NZ-01",
+      "title": "FA NZ epilogue store",
+      "rules": [
+        "R8"
+      ],
+      "family": "nz",
+      "dtype": "f32",
+      "G": 1,
+      "logical_ir": "pto.vmi.vsstb %y, %out_nz",
+      "layout_space": "contig \u2192 nz",
+      "paths": [
+        {
+          "id": "vsstb",
+          "label": "ToNZ via vsstb",
+          "status": "legal",
+          "morphs": [
+            "ToNZ"
+          ],
+          "mi_ir": "vsstb %y, %out",
+          "cost_hint": 439,
+          "default_compare": true
+        },
+        {
+          "id": "block_stride",
+          "label": "block_stride store",
+          "status": "legal",
+          "morphs": [
+            "ToNZ(block_stride)"
+          ],
+          "mi_ir": "vsts %y, %out {%block_stride}",
+          "cost_hint": null,
+          "default_compare": true
+        },
+        {
+          "id": "explicit_transpose",
+          "label": "EXU transpose + NORM",
+          "status": "legal",
+          "morphs": [
+            "MaterializeBoundary",
+            "KeepLive"
+          ],
+          "mi_ir": "// rearrange then\nvsts NORM",
+          "cost_hint": 279,
+          "cost_note": "family baseline before vsstb regression",
+          "default_compare": true
+        }
+      ]
+    },
+    {
+      "id": "P-ID-01",
+      "title": "KeepLive eltwise control",
+      "rules": [
+        "R0"
+      ],
+      "family": "identity",
+      "dtype": "f32",
+      "G": 1,
+      "logical_ir": "%y = pto.vmi.vadd %a, %b\n%z = pto.vmi.vmul %y, %c",
+      "layout_space": "contiguous \u2192 contiguous",
+      "paths": [
+        {
+          "id": "keeplive",
+          "label": "KeepLive only",
+          "status": "legal",
+          "morphs": [
+            "KeepLive",
+            "KeepLive"
+          ],
+          "mi_ir": "vadd %y, %a, %b\nvmul %z, %y, %c",
+          "cost_hint": 313,
+          "default_compare": true
+        },
+        {
+          "id": "spurious_materialize",
+          "label": "spurious Materialize (must lose)",
+          "status": "legal_but_worse",
+          "morphs": [
+            "MaterializeBoundary",
+            "KeepLive"
+          ],
+          "mi_ir": "vadd %y, %a, %b\nvsts %y, %tmp\nvlds %y2, %tmp\nvmul %z, %y2, %c",
+          "cost_hint": null,
+          "default_compare": true
+        }
+      ]
+    },
+    {
+      "id": "Q-VMI-03",
+      "title": "cast_back compact scales \u2192 expand",
+      "rules": [
+        "R3",
+        "R5",
+        "R9"
+      ],
+      "family": "quant",
+      "dtype": "fp8\u2192bf16",
+      "G": 8,
+      "logical_ir": "%s = pto.vmi.vload %scales        // compact\n%s_exp = pto.vmi.vbrc %s {group=8}\n%y = pto.vmi.vmul %x_fp8cvt, %s_exp",
+      "layout_space": "mem compact \u2192 expand",
+      "paths": [
+        {
+          "id": "direct_e2b",
+          "label": "direct E2B load (ASC twin)",
+          "status": "legal",
+          "morphs": [
+            "Expand(8,e2b)"
+          ],
+          "mi_ir": "vlds %s_exp, %scales {dist=E2B_B16}\nvmul \u2026",
+          "cost_hint": 2.0,
+          "default_compare": true
+        },
+        {
+          "id": "compact_ld_vbrc",
+          "label": "compact LD + in-reg vbrc",
+          "status": "partial_legalize",
+          "morphs": [
+            "KeepLive",
+            "Expand(8,vbrc)"
+          ],
+          "mi_ir": "vlds %s, %scales {group=8}\nvbrc/vdup path \u2192 %s_exp\nvmul \u2026",
+          "cost_hint": 8.0,
+          "cost_note": "historical CA dump contains VSELR; path fidelity not proven",
+          "default_compare": true
+        },
+        {
+          "id": "vselr",
+          "label": "Expand(vselr)",
+          "status": "partial_legalize",
+          "morphs": [
+            "Expand(8,vselr)"
+          ],
+          "mi_ir": "vselr %s_exp, %s, %idx\nvmul \u2026",
+          "cost_hint": 34.0,
+          "default_compare": true
+        }
+      ]
+    },
+    {
+      "id": "TK-MHC-RED-01",
+      "title": "MHC reducer residency (mix-acc KeepLive vs spill)",
+      "rules": ["R0", "R9"],
+      "family": "mhc",
+      "dtype": "f32",
+      "G": 1,
+      "logical_ir": "scf.for %i_mhc {\n  scf.for %c {\n    %acc = vload mix[%i_mhc]\n    %acc = vmula(%acc, og, x)\n    vstore %acc → mix[%i_mhc]   // Materialize@inner default\n  }\n}",
+      "layout_space": "KeepLive | Materialize@inner | Split(i_mhc,B)@outer",
+      "paths": [
+        {
+          "id": "materialize_inner",
+          "label": "Materialize@inner (default spill)",
+          "status": "legal",
+          "morphs": ["MaterializeBoundary@inner"],
+          "mi_ir": "// per-chunk mix ST/LD + mem_bar",
+          "cost_hint": 40.0,
+          "default_compare": true
+        },
+        {
+          "id": "keeplive",
+          "label": "KeepLive (hoist spill)",
+          "status": "legal",
+          "morphs": ["KeepLive"],
+          "mi_ir": "// load once; iter_arg across chunk; store once per i_mhc",
+          "cost_hint": 12.0,
+          "default_compare": true
+        },
+        {
+          "id": "split_outer",
+          "label": "Split(i_mhc,2)@outer",
+          "status": "legal",
+          "morphs": ["Split(i_mhc,2)@outer"],
+          "mi_ir": "// outer×inner(B); mem_bar once per outer tile",
+          "cost_hint": 18.0,
+          "default_compare": true
+        }
+      ]
+    }
+  ]
+}

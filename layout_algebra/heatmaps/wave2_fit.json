@@ -1,0 +1,62 @@
+{
+  "n_wave2": 46,
+  "statuses": {
+    "offline_pass": 46
+  },
+  "per_mode": [
+    {
+      "mode": "BlkScaleMul",
+      "n": 12,
+      "best": "BlkScaleMul__compact_st_brc_e2b_ld__G2",
+      "best_score": 1.0,
+      "worst": "BlkScaleMul__keeplive_vselr__G8",
+      "worst_score": 34.0
+    },
+    {
+      "mode": "VFComputeScaleMXFP4",
+      "n": 16,
+      "best": "VFComputeScaleMXFP4__compact_st_brc_e2b_ld__G2",
+      "best_score": 1.0,
+      "worst": "VFComputeScaleMXFP4__split_vf__G8",
+      "worst_score": 46.0
+    },
+    {
+      "mode": "cast_back",
+      "n": 6,
+      "best": "cast_back__compact_st_brc_e2b_ld__G2",
+      "best_score": 1.0,
+      "worst": "cast_back__keeplive_vselr__G16",
+      "worst_score": 34.0
+    },
+    {
+      "mode": "per_block",
+      "n": 4,
+      "best": "per_block__compact_st_brc_e2b_ld__G2",
+      "best_score": 1.0,
+      "worst": "per_block__split_vf__G2",
+      "worst_score": 45.0
+    },
+    {
+      "mode": "per_token",
+      "n": 8,
+      "best": "per_token__keeplive_vbrc__G2",
+      "best_score": 4.0,
+      "worst": "per_token__split_vf__G16",
+      "worst_score": 46.0
+    }
+  ],
+  "claims": [
+    {
+      "claim": "BlkScaleMul_ub_beats_vselr",
+      "ok": true,
+      "detail": "ub@2.0 vs vselr@34.0"
+    },
+    {
+      "claim": "MXFP4_split_tax_hurts",
+      "ok": true,
+      "detail": "split@46.0 vs ub@2.0"
+    }
+  ],
+  "all_claims_ok": true,
+  "note": "wave-2 offline; hard msprof still blocked (see hard_calibration_blocked.md)"
+}

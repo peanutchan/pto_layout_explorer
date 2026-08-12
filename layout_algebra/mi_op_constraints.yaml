@@ -1,0 +1,1353 @@
+version: 1
+target: Ascend950PR_9599
+revision: mi-constraints-2026-08-10
+role: Full MI/VMI op × dtype × I/O layout constraints (Layer 1). Morph-facing subset remains isa_op_catalog.yaml.
+sources:
+- PTOAS-vmi/docs/isa/micro-isa/03-vector-load-store.md
+- PTOAS-vmi/docs/isa/micro-isa/06-unary-vector-ops.md
+- PTOAS-vmi/docs/isa/micro-isa/07-binary-vector-ops.md
+- PTOAS-vmi/docs/isa/micro-isa/08-vec-scalar-ops.md
+- PTOAS-vmi/docs/isa/micro-isa/09-conversion-ops.md
+- PTOAS-vmi/docs/isa/micro-isa/10-reduction-ops.md
+- PTOAS-vmi/docs/isa/micro-isa/11-compare-select.md
+- PTOAS-vmi/docs/isa/micro-isa/12-data-rearrangement.md
+- PTOAS-vmi/docs/isa/micro-isa/13-dsa-sfu-ops.md
+- PTOAS-vmi/docs/isa/vmi-isa/00-architecture-overview.md
+- PTOAS-vmi/docs/isa/vmi-isa/10-appendices.md
+layout_policy:
+  category_A:
+    name: layout_passthrough
+    in: any register layout; all vector inputs must match (or one side broadcast-compatible expand/scalar)
+    out: same as primary input
+  category_B:
+    name: layout_rewritable
+    in: AcceptedLayouts listed per op; may require PART/pack/intlv modes
+    out: op natural layout (compact / part / pack / deinterleave / …)
+  category_C:
+    name: contiguous_required
+    in: contiguous (materialize first if not)
+    out: contiguous unless noted
+  vlane_32b_rule: C * sizeof(T) % 32 == 0 for vcg* / vlane(C)
+  ldst_mutual_exclusion:
+  - dist_mode
+  - group
+  - block_stride
+dtype_sets:
+  b8:
+  - si8
+  - ui8
+  - i8
+  - fp8_e4m3
+  - fp8_e5m2
+  b16:
+  - si16
+  - ui16
+  - i16
+  - f16
+  - bf16
+  b32:
+  - si32
+  - ui32
+  - i32
+  - f32
+  int_all:
+  - si8
+  - ui8
+  - si16
+  - ui16
+  - si32
+  - ui32
+  - si64
+  - ui64
+  - i8
+  - i16
+  - i32
+  - i64
+  int_i8_i32:
+  - si8
+  - ui8
+  - si16
+  - ui16
+  - si32
+  - ui32
+  - i8
+  - i16
+  - i32
+  int_i16_i32:
+  - si16
+  - ui16
+  - si32
+  - ui32
+  - i16
+  - i32
+  fp_f16_f32:
+  - f16
+  - f32
+  fp_f16_bf16_f32:
+  - f16
+  - bf16
+  - f32
+  arith_bin:
+  - si8
+  - ui8
+  - si16
+  - ui16
+  - si32
+  - ui32
+  - si64
+  - ui64
+  - i8
+  - i16
+  - i32
+  - i64
+  - f16
+  - bf16
+  - f32
+  vec_scalar:
+  - si8
+  - ui8
+  - si16
+  - ui16
+  - si32
+  - ui32
+  - f16
+  - bf16
+  - f32
+  reduce_a5:
+  - si8
+  - ui8
+  - si16
+  - ui16
+  - si32
+  - ui32
+  - i8
+  - i16
+  - i32
+  - f16
+  - f32
+  note_bf16_reduce: bf16 NOT listed on A5 vc*/vcg* micro-isa surface; treat as gap/illegal unless proven
+  note_fp8_fp4: fp8 legal on VMI L×T table; fp4/hif8 appear in TileLang cast tests / DMA — vector MI support
+    partial; mark evidence
+groups:
+- id: ldst
+  title: Load / Store (MI dist families)
+  vmi_ops:
+  - vload
+  - vstore
+  - vsstb
+  category_default: A
+  notes: 'B* suffix from element width. Mutual exclusion: dist ⊥ group ⊥ block_stride.'
+  families:
+  - id: vlds.NORM
+    mi: pto.vlds
+    dist: NORM
+    widths:
+    - b8
+    - b16
+    - b32
+    - width_agnostic
+    in_layout:
+    - mem_contiguous
+    - mem_pad
+    out_layout:
+    - contiguous
+    category: A
+  - id: vlds.BRC
+    mi: pto.vlds
+    dist:
+    - BRC_B8
+    - BRC_B16
+    - BRC_B32
+    widths:
+    - b8
+    - b16
+    - b32
+    in_layout:
+    - mem_contiguous
+    out_layout:
+    - expand
+    category: B
+    notes: scalar broadcast load
+  - id: vlds.BRC_BLK
+    mi: pto.vlds
+    dist: BRC_BLK
+    widths:
+    - width_agnostic
+    in_layout:
+    - mem_contiguous
+    - mem_pad
+    requires_src_view:
+    - compact
+    out_layout:
+    - expand
+    category: B
+  - id: vlds.E2B
+    mi: pto.vlds
+    dist:
+    - E2B_B16
+    - E2B_B32
+    widths:
+    - b16
+    - b32
+    in_layout:
+    - mem_contiguous
+    - mem_pad
+    requires_src_view:
+    - compact
+    out_layout:
+    - expand
+    category: B
+  - id: vlds.UNPK
+    mi: pto.vlds
+    dist:
+    - UNPK_B8
+    - UNPK_B16
+    - UNPK_B32
+    widths:
+    - b8
+    - b16
+    - b32
+    in_layout:
+    - mem_contiguous
+    out_layout:
+    - unpack
+    - contiguous
+    category: B
+  - id: vlds.UNPK4
+    mi: pto.vlds
+    dist: UNPK4
+    widths:
+    - b8
+    in_layout:
+    - mem_contiguous
+    out_layout:
+    - unpack
+    category: B
+  - id: vlds.US
+    mi: pto.vlds
+    dist:
+    - US_B8
+    - US_B16
+    widths:
+    - b8
+    - b16
+    in_layout:
+    - mem_contiguous
+    out_layout:
+    - expand
+    category: B
+    notes: upsample / duplicate adjacent
+  - id: vlds.DS
+    mi: pto.vlds
+    dist:
+    - DS_B8
+    - DS_B16
+    widths:
+    - b8
+    - b16
+    in_layout:
+    - mem_contiguous
+    out_layout:
+    - compact
+    category: B
+  - id: vlds.SPLT2CHN
+    mi: pto.vlds
+    dist:
+    - SPLT2CHN_B8
+    - SPLT2CHN_B16
+    widths:
+    - b8
+    - b16
+    in_layout:
+    - mem_contiguous
+    - interleave
+    out_layout:
+    - parity
+    category: B
+  - id: vldsx2.DINTLV
+    mi: pto.vldsx2
+    dist:
+    - DINTLV_B8
+    - DINTLV_B16
+    - DINTLV_B32
+    - BDINTLV
+    widths:
+    - b8
+    - b16
+    - b32
+    - width_agnostic
+    in_layout:
+    - mem_contiguous
+    - mem_stride
+    out_layout:
+    - deinterleave
+    category: B
+  - id: vsts.NORM
+    mi: pto.vsts
+    dist:
+    - NORM_B8
+    - NORM_B16
+    - NORM_B32
+    widths:
+    - b8
+    - b16
+    - b32
+    in_layout:
+    - contiguous
+    out_layout:
+    - mem_contiguous
+    category: A
+  - id: vsts.PK
+    mi: pto.vsts
+    dist:
+    - PK_B16
+    - PK_B32
+    - PK_B64
+    widths:
+    - b16
+    - b32
+    - b64
+    in_layout:
+    - contiguous
+    - pack
+    out_layout:
+    - mem_contiguous
+    category: B
+  - id: vsts.PK4_B32
+    mi: pto.vsts
+    dist: PK4_B32
+    widths:
+    - b32
+    in_layout:
+    - contiguous
+    out_layout:
+    - mem_contiguous
+    category: B
+    notes: lower 8 bits of each b32 → packed b8 mem
+  - id: vsts.1PT
+    mi: pto.vsts
+    dist:
+    - 1PT_B8
+    - 1PT_B16
+    - 1PT_B32
+    widths:
+    - b8
+    - b16
+    - b32
+    in_layout:
+    - compact
+    - contiguous
+    out_layout:
+    - mem_contiguous
+    category: B
+    notes: store element 0 only
+  - id: vsts.MRG
+    mi: pto.vsts
+    dist:
+    - MRG4CHN_B8
+    - MRG2CHN_B8
+    - MRG2CHN_B16
+    widths:
+    - b8
+    - b16
+    in_layout:
+    - parity
+    - interleave
+    out_layout:
+    - mem_contiguous
+    category: B
+    status: surface_retained_a5_validation_unsupported
+  - id: vstsx2.INTLV
+    mi: pto.vstsx2
+    dist:
+    - INTLV_B8
+    - INTLV_B16
+    - INTLV_B32
+    widths:
+    - b8
+    - b16
+    - b32
+    in_layout:
+    - deinterleave
+    - contiguous
+    out_layout:
+    - mem_contiguous
+    category: B
+  - id: vsstb
+    mi: pto.vsstb
+    dist: block_zero_repeat
+    widths:
+    - b8
+    - b16
+    - b32
+    in_layout:
+    - contiguous
+    out_layout:
+    - mem_nz
+    - mem_block_stride
+    category: B
+  - id: vsldb
+    mi: pto.vsldb
+    dist: block_stride
+    widths:
+    - b8
+    - b16
+    - b32
+    in_layout:
+    - mem_block_stride
+    out_layout:
+    - contiguous
+    category: B
+  - id: group_ldst
+    mi:
+    - pto.vlds
+    - pto.vsts
+    attrs:
+      group:
+      - 1
+      - 2
+      - 4
+      - 8
+    widths:
+    - b8
+    - b16
+    - b32
+    in_layout:
+    - mem_stride
+    - compact
+    out_layout:
+    - compact
+    - contiguous
+    - mem_stride
+    category: B
+    illegal_with:
+    - dist_mode
+    - block_stride
+- id: eltwise_binary
+  title: Elementwise binary
+  category: A
+  layout_rule:
+    in:
+    - same_layout_both_sides
+    - or_broadcast_compatible_expand_or_scalar
+    out: same_as_inputs
+  ops:
+  - id: vadd
+    mi:
+    - pto.vadd
+    vmi: pto.vmi.vadd
+    dtypes_ref: arith_bin
+    notes: i8-i64,f16,bf16,f32; types must match
+  - id: vsub
+    mi:
+    - pto.vsub
+    vmi: pto.vmi.vsub
+    dtypes_ref: arith_bin
+  - id: vmul
+    mi:
+    - pto.vmul
+    vmi: pto.vmi.vmul
+    dtypes:
+    - si16
+    - ui16
+    - si32
+    - ui32
+    - i16
+    - i32
+    - f16
+    - bf16
+    - f32
+    illegal_dtypes:
+    - si8
+    - ui8
+    - i8
+    notes: NOT i8/ui8 on A5
+  - id: vdiv
+    mi:
+    - pto.vdiv
+    vmi: pto.vmi.vdiv
+    dtypes_ref: fp_f16_f32
+    illegal_dtypes:
+    - bf16
+    - int_all
+    notes: fp only; bf16 not listed
+  - id: vmax
+    mi:
+    - pto.vmax
+    vmi: pto.vmi.vmax
+    dtypes:
+    - si8
+    - ui8
+    - si16
+    - ui16
+    - si32
+    - ui32
+    - i8
+    - i16
+    - i32
+    - f16
+    - bf16
+    - f32
+  - id: vmin
+    mi:
+    - pto.vmin
+    vmi: pto.vmi.vmin
+    dtypes:
+    - si8
+    - ui8
+    - si16
+    - ui16
+    - si32
+    - ui32
+    - i8
+    - i16
+    - i32
+    - f16
+    - bf16
+    - f32
+  - id: vmadd
+    mi:
+    - pto.vmadd
+    dtypes_ref: fp_f16_bf16_f32
+    notes: MI fused madd; VMI may lower via vmula
+  - id: vand
+    mi:
+    - pto.vand
+    vmi: pto.vmi.vand
+    dtypes_ref: int_all
+  - id: vor
+    mi:
+    - pto.vor
+    vmi: pto.vmi.vor
+    dtypes_ref: int_all
+  - id: vxor
+    mi:
+    - pto.vxor
+    vmi: pto.vmi.vxor
+    dtypes_ref: int_all
+  - id: vshl
+    mi:
+    - pto.vshl
+    vmi: pto.vmi.vshl
+    dtypes_ref: int_all
+  - id: vshr
+    mi:
+    - pto.vshr
+    vmi: pto.vmi.vshr
+    dtypes_ref: int_all
+  - id: vaddc
+    mi:
+    - pto.vaddc
+    dtypes:
+    - si32
+    - ui32
+    - i32
+    notes: carry; mask b32
+  - id: vsubc
+    mi:
+    - pto.vsubc
+    dtypes:
+    - si32
+    - ui32
+    - i32
+- id: eltwise_unary
+  title: Elementwise unary / activation
+  category: A
+  layout_rule:
+    in:
+    - any_register_layout
+    out: same_as_input
+  ops:
+  - id: vabs
+    mi:
+    - pto.vabs
+    vmi: pto.vmi.vabs
+    dtypes:
+    - si8
+    - ui8
+    - si16
+    - ui16
+    - si32
+    - ui32
+    - i8
+    - i16
+    - i32
+    - f16
+    - f32
+    notes: bf16 not listed on A5 unary surface
+  - id: vneg
+    mi:
+    - pto.vneg
+    vmi: pto.vmi.vneg
+    dtypes:
+    - si8
+    - ui8
+    - si16
+    - ui16
+    - si32
+    - ui32
+    - i8
+    - i16
+    - i32
+    - f16
+    - f32
+  - id: vrelu
+    mi:
+    - pto.vrelu
+    vmi: pto.vmi.vrelu
+    dtypes:
+    - si32
+    - i32
+    - f16
+    - f32
+  - id: vexp
+    mi:
+    - pto.vexp
+    vmi: pto.vmi.vexp
+    dtypes_ref: fp_f16_f32
+  - id: vln
+    mi:
+    - pto.vln
+    vmi: pto.vmi.vln
+    dtypes_ref: fp_f16_f32
+  - id: vsqrt
+    mi:
+    - pto.vsqrt
+    vmi: pto.vmi.vsqrt
+    dtypes_ref: fp_f16_f32
+  - id: vnot
+    mi:
+    - pto.vnot
+    vmi: pto.vmi.vnot
+    dtypes_ref: int_all
+- id: eltwise_vec_scalar
+  title: Vector-scalar
+  category: A
+  layout_rule:
+    in:
+    - any_register_layout
+    - scalar
+    out: same_as_vector
+  ops:
+  - id: vadds
+    mi:
+    - pto.vadds
+    vmi: pto.vmi.vadds
+    dtypes_ref: vec_scalar
+  - id: vmuls
+    mi:
+    - pto.vmuls
+    vmi: pto.vmi.vmuls
+    dtypes_ref: vec_scalar
+    evidence: CA table; assume same family as vadds unless proven otherwise
+  - id: vmaxs
+    mi:
+    - pto.vmaxs
+    vmi: pto.vmi.vmaxs
+    dtypes_ref: vec_scalar
+    evidence: family_rule
+  - id: vmins
+    mi:
+    - pto.vmins
+    vmi: pto.vmi.vmins
+    dtypes_ref: vec_scalar
+    evidence: family_rule
+  - id: vshls
+    mi:
+    - pto.vshls
+    vmi: pto.vmi.vshls
+    dtypes_ref: int_all
+    scalar_dtype:
+    - i16
+    notes: shift amount fixed i16
+  - id: vshrs
+    mi:
+    - pto.vshrs
+    vmi: pto.vmi.vshrs
+    dtypes_ref: int_all
+    scalar_dtype:
+    - i16
+  - id: vaddcs
+    mi:
+    - pto.vaddcs
+    dtypes:
+    - si32
+    - ui32
+    - i32
+  - id: vsubcs
+    mi:
+    - pto.vsubcs
+    dtypes:
+    - si32
+    - ui32
+    - i32
+    evidence: family_rule
+- id: compare_select
+  title: Compare / select / permute
+  category: A
+  ops:
+  - id: vcmp
+    mi:
+    - pto.vcmp
+    vmi: pto.vmi.vcmp
+    dtypes:
+    - si8
+    - ui8
+    - si16
+    - ui16
+    - si32
+    - ui32
+    - i8
+    - i16
+    - i32
+    - f16
+    - bf16
+    - f32
+    in_layout:
+    - same_layout_both
+    out_layout:
+    - mask
+    notes: 'mask granularity matches element width; evidence: family'
+  - id: vcmps
+    mi:
+    - pto.vcmps
+    vmi: pto.vmi.vcmps
+    dtypes:
+    - si8
+    - ui8
+    - si16
+    - ui16
+    - si32
+    - ui32
+    - i8
+    - i16
+    - i32
+    - f16
+    - bf16
+    - f32
+    in_layout:
+    - any
+    - scalar
+    out_layout:
+    - mask
+  - id: vsel
+    mi:
+    - pto.vsel
+    vmi: pto.vmi.vsel
+    dtypes:
+    - any_matching
+    in_layout:
+    - same_layout_both
+    - mask
+    out_layout:
+    - same_as_data
+    notes: Category A passthrough
+  - id: vselr
+    mi:
+    - pto.vselr
+    - pto.vselrv2
+    vmi: pto.vmi.vselr
+    dtypes:
+    - b8
+    - b16
+    - b32
+    in_layout:
+    - contiguous
+    - expand
+    - index
+    out_layout:
+    - contiguous
+    - expand
+    notes: dynamic lane permute; legalize gaps on some stacks
+    status: partial_legalize
+- id: broadcast
+  title: Broadcast
+  ops:
+  - id: vdup
+    mi:
+    - pto.vdup
+    vmi: null
+    dtypes:
+    - b8
+    - b16
+    - b32
+    in_layout:
+    - scalar
+    - compact
+    out_layout:
+    - expand
+    - contiguous
+    category: A
+    notes: prefer over UB BRC for single scalar
+  - id: vdupv
+    mi:
+    - pto.vdup
+    - pto.vdupv
+    vmi: null
+    dtypes:
+    - b8
+    - b16
+    - b32
+    in_layout:
+    - scalar
+    - compact
+    out_layout:
+    - expand
+    - contiguous
+    category: A
+  - id: vbrc
+    mi:
+    - pto.vlds
+    vmi: pto.vmi.vbrc
+    dtypes:
+    - b8
+    - b16
+    - b32
+    in_layout:
+    - compact
+    - scalar
+    out_layout:
+    - expand
+    category: A_ungrouped_or_B_grouped
+    lowers_choice:
+    - vlds.BRC
+    - vlds.BRC_BLK
+    - vselr
+    - masked_recompute
+    group_values:
+    - 1
+    - 2
+    - 4
+    - 8
+    notes: no single native grouped MI op
+- id: reduce
+  title: Reduce
+  ops:
+  - id: vcadd
+    mi:
+    - pto.vcadd
+    vmi: pto.vmi.vcadd
+    dtypes_ref: reduce_a5
+    in_layout:
+    - contiguous
+    out_layout:
+    - compact
+    category: B_or_C
+    notes: group attr optional; unaligned → Category C materialize; bf16 gap
+  - id: vcmax
+    mi:
+    - pto.vcmax
+    vmi: pto.vmi.vcmax
+    dtypes_ref: reduce_a5
+    in_layout:
+    - contiguous
+    out_layout:
+    - compact
+    category: B_or_C
+  - id: vcmin
+    mi:
+    - pto.vcmin
+    vmi: pto.vmi.vcmin
+    dtypes_ref: reduce_a5
+    in_layout:
+    - contiguous
+    out_layout:
+    - compact
+    category: B_or_C
+  - id: vcbmax
+    mi:
+    - pto.vcbmax
+    dtypes_ref: reduce_a5
+    in_layout:
+    - contiguous
+    out_layout:
+    - compact
+    notes: argmax-style; index lane
+  - id: vcbmin
+    mi:
+    - pto.vcbmin
+    dtypes_ref: reduce_a5
+    in_layout:
+    - contiguous
+    out_layout:
+    - compact
+  - id: vcpadd
+    mi:
+    - pto.vcpadd
+    dtypes_ref: fp_f16_f32
+    in_layout:
+    - contiguous
+    out_layout:
+    - contiguous
+    notes: prefix add
+  - id: vcgadd
+    mi:
+    - pto.vcgadd
+    dtypes_ref: reduce_a5
+    in_layout:
+    - vlane_32B
+    out_layout:
+    - compact
+    category: B
+    group_rule: C * sizeof(T) % 32 == 0
+    illegal:
+    - contiguous_unaligned_G
+    - mid_vlane_tail
+    - unaligned_group
+  - id: vcgmax
+    mi:
+    - pto.vcgmax
+    dtypes_ref: reduce_a5
+    in_layout:
+    - vlane_32B
+    out_layout:
+    - compact
+    category: B
+    group_rule: C * sizeof(T) % 32 == 0
+    illegal:
+    - contiguous_unaligned_G
+    - mid_vlane_tail
+    - unaligned_group
+  - id: vcgmin
+    mi:
+    - pto.vcgmin
+    dtypes_ref: reduce_a5
+    in_layout:
+    - vlane_32B
+    out_layout:
+    - compact
+    category: B
+    group_rule: C * sizeof(T) % 32 == 0
+    illegal:
+    - contiguous_unaligned_G
+    - mid_vlane_tail
+    - unaligned_group
+- id: convert
+  title: Convert / reinterpret / pack width
+  ops:
+  - id: vcvt
+    mi:
+    - pto.vcvt
+    vmi: pto.vmi.vcvt
+    category: B
+    in_layout:
+    - contiguous
+    - pack
+    - unpack
+    - deinterleave
+    - part
+    - parity
+    out_layout:
+    - contiguous
+    - pack
+    - unpack
+    - part
+    - parity
+    attrs:
+    - rnd
+    - sat
+    - part
+    part_modes:
+    - PART_EVEN
+    - PART_ODD
+    - PART_P0
+    - PART_P1
+    - PART_P2
+    - PART_P3
+    dtype_matrix:
+      ui8:
+      - ui16
+      - ui32
+      - f16
+      si8:
+      - si16
+      - si32
+      - f16
+      ui16:
+      - ui8
+      - ui32
+      si16:
+      - ui8
+      - ui32
+      - si32
+      - f16
+      - f32
+      ui32:
+      - ui8
+      - ui16
+      - si16
+      si32:
+      - ui8
+      - ui16
+      - si16
+      - si64
+      - f32
+      si64: []
+      f16:
+      - ui8
+      - si8
+      - si16
+      - si32
+      - f32
+      f32:
+      - si16
+      - si32
+      - si64
+      - f16
+      - bf16
+      bf16:
+      - si32
+      - f16
+      - f32
+    notes: width change uses PART; fp8/fp4 paths via packed convert + PK4/UNPK4 evidence
+  - id: vinterpret_cast
+    mi:
+    - pto.vbitcast
+    vmi: pto.vmi.vinterpret_cast
+    category: A
+    dtypes:
+    - same_bitwidth_pairs
+    in_layout:
+    - any
+    out_layout:
+    - same
+    notes: bitwise reinterpret; bitwidth preserved
+  - id: vtrc
+    mi:
+    - pto.vtrc
+    dtypes:
+    - f16
+    - bf16
+    - f32
+    category: A
+    in_layout:
+    - any
+    out_layout:
+    - same
+  - id: vpack
+    mi:
+    - pto.vpack
+    category: B
+    dtypes:
+    - narrowing_pairs
+    in_layout:
+    - contiguous
+    out_layout:
+    - pack
+    notes: EXU pack when not on ST
+  - id: vsunpack
+    mi:
+    - pto.vsunpack
+    category: B
+    in_layout:
+    - pack
+    out_layout:
+    - contiguous
+  - id: vzunpack
+    mi:
+    - pto.vzunpack
+    category: B
+    in_layout:
+    - pack
+    out_layout:
+    - contiguous
+- id: rearrange
+  title: In-register rearrange
+  category: A
+  ops:
+  - id: vintlv
+    mi:
+    - pto.vintlv
+    - pto.vintlvv2
+    vmi: pto.vmi.vintlv
+    dtypes:
+    - b8
+    - b16
+    - b32
+    in_layout:
+    - contiguous
+    out_layout:
+    - interleave
+    notes: pair outputs low/high
+  - id: vdintlv
+    mi:
+    - pto.vdintlv
+    - pto.vdintlvv2
+    vmi: pto.vmi.vdintlv
+    dtypes:
+    - b8
+    - b16
+    - b32
+    in_layout:
+    - contiguous
+    - interleave
+    out_layout:
+    - deinterleave
+  - id: vsqz
+    mi:
+    - pto.vsqz
+    dtypes:
+    - b8
+    - b16
+    - b32
+    in_layout:
+    - contiguous
+    - mask
+    out_layout:
+    - compact
+    notes: compress active lanes
+  - id: vusqz
+    mi:
+    - pto.vusqz
+    dtypes:
+    - b8
+    - b16
+    - b32
+    in_layout:
+    - compact
+    - mask
+    out_layout:
+    - contiguous
+    notes: expand/uncompress
+- id: gather_scatter
+  title: Gather / scatter / index
+  ops:
+  - id: vci
+    mi:
+    - pto.vci
+    vmi: pto.vmi.vci
+    category: A
+    dtypes:
+    - i32
+    - ui32
+    in_layout:
+    - scalar
+    out_layout:
+    - index
+  - id: vgather
+    mi:
+    - pto.vgather2
+    vmi: pto.vmi.vgather
+    category: C
+    dtypes:
+    - b32
+    widths:
+    - B32
+    in_layout:
+    - mem_contiguous
+    - mem_stride
+    - index
+    out_layout:
+    - contiguous
+    notes: requires contiguous materialize if layout non-contig
+  - id: vgatherb
+    mi:
+    - pto.vgatherb
+    vmi: pto.vmi.vgatherb
+    category: C
+    dtypes:
+    - b8
+    widths:
+    - B8
+    in_layout:
+    - mem_contiguous
+    - mem_block_stride
+    - index
+    out_layout:
+    - contiguous
+  - id: vscatter
+    mi:
+    - pto.vscatter
+    vmi: pto.vmi.vscatter
+    category: C
+    dtypes:
+    - b8
+    - b16
+    - b32
+    in_layout:
+    - contiguous
+    - index
+    out_layout:
+    - mem_contiguous
+    - mem_stride
+- id: sfu
+  title: SFU / fused / histogram
+  ops:
+  - id: vexpdif
+    mi:
+    - pto.vexpdif
+    vmi: pto.vmi.vexpdif
+    category: A
+    dtypes_in:
+    - f16
+    - f32
+    dtypes_out:
+    - f32
+    in_layout:
+    - same_layout
+    out_layout:
+    - same_or_f32
+  - id: vaxpy
+    mi:
+    - pto.vaxpy
+    vmi: pto.vmi.vaxpy
+    category: A
+    dtypes_ref: fp_f16_f32
+    in_layout:
+    - same
+    out_layout:
+    - same
+  - id: vlrelu
+    mi:
+    - pto.vlrelu
+    vmi: pto.vmi.vlrelu
+    category: A
+    dtypes_ref: fp_f16_f32
+    in_layout:
+    - any
+    out_layout:
+    - same
+  - id: vprelu
+    mi:
+    - pto.vprelu
+    vmi: pto.vmi.vprelu
+    category: A
+    dtypes_ref: fp_f16_f32
+    in_layout:
+    - same
+    out_layout:
+    - same
+  - id: vmull
+    mi:
+    - pto.vmull
+    vmi: pto.vmi.vmull
+    category: B
+    dtypes_in:
+    - si32
+    - ui32
+    - i32
+    dtypes_out:
+    - si32
+    - ui32
+    in_layout:
+    - contiguous
+    out_layout:
+    - contiguous
+    notes: 32×32→64 split low/high
+  - id: vmula
+    mi:
+    - pto.vmula
+    vmi: pto.vmi.vmula
+    category: A
+    dtypes_ref: fp_f16_bf16_f32
+    evidence: family
+  - id: vmulscvt
+    mi:
+    - pto.vmulscvt
+    category: B
+    dtypes_in:
+    - f32
+    dtypes_out:
+    - f16
+    in_layout:
+    - any
+    out_layout:
+    - part_or_contiguous
+  - id: vchist
+    mi:
+    - pto.chistv2
+    vmi: pto.vmi.vchist
+    category: B
+    dtypes_in:
+    - ui8
+    dtypes_out:
+    - ui16
+    in_layout:
+    - contiguous
+    out_layout:
+    - contiguous
+    notes: fixed shapes in micro-isa
+  - id: vdhist
+    mi:
+    - pto.dhistv2
+    vmi: pto.vmi.vdhist
+    category: B
+    dtypes_in:
+    - ui8
+    dtypes_out:
+    - ui16
+    in_layout:
+    - contiguous
+    out_layout:
+    - contiguous
+- id: predicate
+  title: Predicate generation
+  ops:
+  - id: create_mask
+    mi:
+    - pto.pset_*
+    vmi: pto.vmi.create_mask
+    category: gen
+    dtypes:
+    - mask_b8
+    - mask_b16
+    - mask_b32
+    out_layout:
+    - mask
+  - id: create_group_mask
+    mi:
+    - pto.pset_*
+    vmi: pto.vmi.create_group_mask
+    category: gen
+    dtypes:
+    - mask_b8
+    - mask_b16
+    - mask_b32
+    out_layout:
+    - mask
+    group_values:
+    - 1
+    - 2
+    - 4
+    - 8
+- id: proposed_hw
+  title: Proposed HW (not current ISA)
+  ops:
+  - id: vgroup_bcast
+    status: proposed
+    category: B
+    in_layout:
+    - compact
+    out_layout:
+    - expand
+  - id: vcg_bcast
+    status: proposed
+    category: B
+    in_layout:
+    - vlane_32B
+    out_layout:
+    - expand
+    illegal:
+    - fused_across_recip_encode
+known_gaps:
+- item: bf16 on vc*/vcg*
+  status: gap
+  detail: micro-isa lists i8-i32,f16,f32 only
+- item: bf16 on unary abs/neg/relu/exp
+  status: gap
+  detail: unary A5 types omit bf16
+- item: fp8/fp4 vector MI
+  status: partial
+  detail: VMI L×T includes fp8; fp4 via cast tests; not full MI matrix
+- item: MRG*CHN stores
+  status: surface_unsupported
+  detail: A5 validation unsupported
+- item: vmuls/vmaxs/vmins exact dtype
+  status: inferred
+  detail: family_rule from vadds
+- item: vcmp/vcmps exact dtype list
+  status: inferred
+  detail: docs say int+fp rules; listed common set
+- item: masked_recompute expand
+  status: missing_lowering
+  detail: catalogued morph; no compiler path

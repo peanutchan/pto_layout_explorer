@@ -1,0 +1,2347 @@
+{
+  "revision": "2026-08-08",
+  "purpose": "Enumerate verification cells for full A2 CA. Status: planned (not yet run).",
+  "summary": {
+    "L0_locked_ids_core": 57,
+    "L0_with_pt_shape_expand": 60,
+    "L1_rule_matrix_cells": 70,
+    "L2_r3r9_raw_cells": 80,
+    "L2_r3r9_legal": 68,
+    "L2_r3r9_wave1": 22,
+    "L2_r3r9_wave2": 46,
+    "L2_r3r9_runnable_estimate": "68 legal (22 wave-1 first)",
+    "L3_tilekernels_rows": 405,
+    "partial_residuals_done": 5,
+    "partial_residuals_ok": 5,
+    "L2_r3r9_wave1_done": 22,
+    "L2_r3r9_wave1_todo": 0,
+    "L2_r3r9_wave1_status": "offline_pass_22_of_22_msprof_pending",
+    "L2_r3r9_wave2_done": 46,
+    "L2_r3r9_wave2_todo": 0,
+    "L2_legal_offline_pass": 68,
+    "L1_cells_expanded": 70,
+    "L1_done": 70,
+    "L1_todo": 0
+  },
+  "L0_locked_ids": {
+    "Q_CI": [
+      "Q-CI-PT-01",
+      "Q-CI-PT-02",
+      "Q-CI-CAST-*x16"
+    ],
+    "Q_VMI": [
+      "Q-VMI-01",
+      "Q-VMI-02",
+      "Q-VMI-03",
+      "Q-VMI-04"
+    ],
+    "TK": [
+      "TK-MHC-01",
+      "TK-MHC-02",
+      "TK-MHC-03",
+      "TK-MOE-01",
+      "TK-MOE-02",
+      "TK-MOE-03",
+      "TK-SWI-01"
+    ],
+    "P": [
+      "P-BRC-01",
+      "P-BRC-02",
+      "P-BRC-03",
+      "P-BRC-04",
+      "P-RED-01",
+      "P-RED-01B",
+      "P-RED-02",
+      "P-QUANT-01",
+      "P-QUANT-02",
+      "P-QUANT-03",
+      "P-QUANT-04",
+      "P-INT-01",
+      "P-INT-02",
+      "P-INT-03",
+      "P-INT-04",
+      "P-PACK-01",
+      "P-PACK-02",
+      "P-PACK-03",
+      "P-PACK-04",
+      "P-GATH-01",
+      "P-GATH-02",
+      "P-GATH-03",
+      "P-NZ-01",
+      "P-NZ-02",
+      "P-NZ-03",
+      "P-ID-01",
+      "P-ID-02",
+      "P-ID-03"
+    ]
+  },
+  "L1_rule_matrices": [
+    {
+      "rule": "R1",
+      "benchmarks": [
+        "Q-CI-PT-01",
+        "TK-MHC-01",
+        "TK-MHC-02",
+        "P-BRC-01"
+      ],
+      "variants": [
+        "scalar_vdup",
+        "scalar_brc_ld"
+      ],
+      "cells": 8
+    },
+    {
+      "rule": "R2",
+      "benchmarks": [
+        "P-RED-01",
+        "P-RED-01B",
+        "P-QUANT-01"
+      ],
+      "variants": [
+        "direct_vcg",
+        "fold_vcg",
+        "masked_workaround",
+        "materialize_reduce"
+      ],
+      "cells": 12
+    },
+    {
+      "rule": "R3",
+      "benchmarks": [
+        "Q-VMI-01",
+        "Q-VMI-02",
+        "Q-VMI-03",
+        "P-BRC-02",
+        "P-BRC-03"
+      ],
+      "variants": [
+        "keeplive_vbrc",
+        "keeplive_vselr",
+        "compact_st_brc_e2b_ld",
+        "host_tile"
+      ],
+      "cells": 20
+    },
+    {
+      "rule": "R3+R9",
+      "benchmarks": [
+        "Q-VMI-01",
+        "Q-VMI-02",
+        "Q-VMI-03",
+        "P-BRC-04"
+      ],
+      "variants": [
+        "compact_st_brc_e2b_ld",
+        "keeplive_exu",
+        "split_vf"
+      ],
+      "cells": 12
+    },
+    {
+      "rule": "R4",
+      "benchmarks": [
+        "P-INT-01",
+        "P-INT-02",
+        "P-INT-03",
+        "P-INT-04",
+        "P-QUANT-02"
+      ],
+      "variants": [
+        "lsu_dintlv_intlv",
+        "norm_exu_shuffle"
+      ],
+      "cells": 10
+    },
+    {
+      "rule": "R5+R6",
+      "benchmarks": [
+        "P-PACK-01",
+        "P-PACK-02",
+        "P-PACK-03",
+        "P-PACK-04"
+      ],
+      "variants": [
+        "lsu_pk_unpk_part",
+        "exu_pack_norm"
+      ],
+      "cells": 8
+    }
+  ],
+  "L2_r3r9_g_sweep": {
+    "modes": [
+      "per_token",
+      "per_block",
+      "cast_back",
+      "BlkScaleMul",
+      "VFComputeScaleMXFP4"
+    ],
+    "paths": [
+      "keeplive_vbrc",
+      "keeplive_vselr",
+      "compact_st_brc_e2b_ld",
+      "split_vf"
+    ],
+    "G": [
+      2,
+      4,
+      8,
+      16
+    ],
+    "raw_cells": 80,
+    "priority_first_wave": {
+      "modes": [
+        "per_token",
+        "per_block",
+        "cast_back"
+      ],
+      "paths": [
+        "keeplive_vbrc",
+        "keeplive_vselr",
+        "compact_st_brc_e2b_ld",
+        "split_vf"
+      ],
+      "G": [
+        4,
+        8
+      ],
+      "cells": 24,
+      "note": "Start here: maps to Q-VMI-01/02/03 and B2 HW claim"
+    },
+    "cells": [
+      {
+        "id": "per_token__keeplive_vbrc__G2",
+        "mode": "per_token",
+        "path": "keeplive_vbrc",
+        "G": 2,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vbrc",
+          "score": 4.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_token__keeplive_vbrc__G4",
+        "mode": "per_token",
+        "path": "keeplive_vbrc",
+        "G": 4,
+        "legal": true,
+        "wave": 1,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vbrc",
+          "score": 4.0,
+          "best_path": "oracle_vcgmax_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_token__keeplive_vbrc__G8",
+        "mode": "per_token",
+        "path": "keeplive_vbrc",
+        "G": 8,
+        "legal": true,
+        "wave": 1,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vbrc",
+          "score": 8.0,
+          "best_path": "oracle_vcgmax_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_token__keeplive_vbrc__G16",
+        "mode": "per_token",
+        "path": "keeplive_vbrc",
+        "G": 16,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vbrc",
+          "score": 8.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_token__keeplive_vselr__G2",
+        "mode": "per_token",
+        "path": "keeplive_vselr",
+        "G": 2,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "vselr legal but usually worse; still measure; offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vselr",
+          "score": 18.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_token__keeplive_vselr__G4",
+        "mode": "per_token",
+        "path": "keeplive_vselr",
+        "G": 4,
+        "legal": true,
+        "wave": 1,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vselr",
+          "score": 18.0,
+          "best_path": "oracle_vcgmax_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_token__keeplive_vselr__G8",
+        "mode": "per_token",
+        "path": "keeplive_vselr",
+        "G": 8,
+        "legal": true,
+        "wave": 1,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vselr",
+          "score": 34.0,
+          "best_path": "oracle_vcgmax_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_token__keeplive_vselr__G16",
+        "mode": "per_token",
+        "path": "keeplive_vselr",
+        "G": 16,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vselr",
+          "score": 34.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_token__compact_st_brc_e2b_ld__G2",
+        "mode": "per_token",
+        "path": "compact_st_brc_e2b_ld",
+        "G": 2,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 45.0,
+          "best_path": "oracle_vgroup_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_token__compact_st_brc_e2b_ld__G4",
+        "mode": "per_token",
+        "path": "compact_st_brc_e2b_ld",
+        "G": 4,
+        "legal": true,
+        "wave": 1,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 45.0,
+          "best_path": "oracle_vcgmax_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_token__compact_st_brc_e2b_ld__G8",
+        "mode": "per_token",
+        "path": "compact_st_brc_e2b_ld",
+        "G": 8,
+        "legal": true,
+        "wave": 1,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 46.0,
+          "best_path": "oracle_vcgmax_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_token__compact_st_brc_e2b_ld__G16",
+        "mode": "per_token",
+        "path": "compact_st_brc_e2b_ld",
+        "G": 16,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 46.0,
+          "best_path": "oracle_vgroup_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_token__split_vf__G2",
+        "mode": "per_token",
+        "path": "split_vf",
+        "G": 2,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 45.0,
+          "best_path": "oracle_vgroup_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_token__split_vf__G4",
+        "mode": "per_token",
+        "path": "split_vf",
+        "G": 4,
+        "legal": true,
+        "wave": 1,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 45.0,
+          "best_path": "oracle_vcgmax_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_token__split_vf__G8",
+        "mode": "per_token",
+        "path": "split_vf",
+        "G": 8,
+        "legal": true,
+        "wave": 1,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 46.0,
+          "best_path": "oracle_vcgmax_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_token__split_vf__G16",
+        "mode": "per_token",
+        "path": "split_vf",
+        "G": 16,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 46.0,
+          "best_path": "oracle_vgroup_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_block__keeplive_vbrc__G2",
+        "mode": "per_block",
+        "path": "keeplive_vbrc",
+        "G": 2,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vbrc",
+          "score": 4.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_block__keeplive_vbrc__G4",
+        "mode": "per_block",
+        "path": "keeplive_vbrc",
+        "G": 4,
+        "legal": true,
+        "wave": 1,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vbrc",
+          "score": 4.0,
+          "best_path": "oracle_vcgmax_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_block__keeplive_vbrc__G8",
+        "mode": "per_block",
+        "path": "keeplive_vbrc",
+        "G": 8,
+        "legal": true,
+        "wave": 1,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vbrc",
+          "score": 8.0,
+          "best_path": "oracle_vcgmax_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_block__keeplive_vbrc__G16",
+        "mode": "per_block",
+        "path": "keeplive_vbrc",
+        "G": 16,
+        "legal": false,
+        "wave": 0,
+        "status": "todo",
+        "notes": "per_block strip usually G<=8; G=16 optional later"
+      },
+      {
+        "id": "per_block__keeplive_vselr__G2",
+        "mode": "per_block",
+        "path": "keeplive_vselr",
+        "G": 2,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "vselr legal but usually worse; still measure; offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vselr",
+          "score": 18.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_block__keeplive_vselr__G4",
+        "mode": "per_block",
+        "path": "keeplive_vselr",
+        "G": 4,
+        "legal": true,
+        "wave": 1,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vselr",
+          "score": 18.0,
+          "best_path": "oracle_vcgmax_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_block__keeplive_vselr__G8",
+        "mode": "per_block",
+        "path": "keeplive_vselr",
+        "G": 8,
+        "legal": true,
+        "wave": 1,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vselr",
+          "score": 34.0,
+          "best_path": "oracle_vcgmax_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_block__keeplive_vselr__G16",
+        "mode": "per_block",
+        "path": "keeplive_vselr",
+        "G": 16,
+        "legal": false,
+        "wave": 0,
+        "status": "todo",
+        "notes": "per_block strip usually G<=8; G=16 optional later"
+      },
+      {
+        "id": "per_block__compact_st_brc_e2b_ld__G2",
+        "mode": "per_block",
+        "path": "compact_st_brc_e2b_ld",
+        "G": 2,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 1.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_block__compact_st_brc_e2b_ld__G4",
+        "mode": "per_block",
+        "path": "compact_st_brc_e2b_ld",
+        "G": 4,
+        "legal": true,
+        "wave": 1,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 1.0,
+          "best_path": "oracle_vcgmax_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_block__compact_st_brc_e2b_ld__G8",
+        "mode": "per_block",
+        "path": "compact_st_brc_e2b_ld",
+        "G": 8,
+        "legal": true,
+        "wave": 1,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 2.0,
+          "best_path": "oracle_vcgmax_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_block__compact_st_brc_e2b_ld__G16",
+        "mode": "per_block",
+        "path": "compact_st_brc_e2b_ld",
+        "G": 16,
+        "legal": false,
+        "wave": 0,
+        "status": "todo",
+        "notes": "per_block strip usually G<=8; G=16 optional later"
+      },
+      {
+        "id": "per_block__split_vf__G2",
+        "mode": "per_block",
+        "path": "split_vf",
+        "G": 2,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 45.0,
+          "best_path": "oracle_vgroup_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_block__split_vf__G4",
+        "mode": "per_block",
+        "path": "split_vf",
+        "G": 4,
+        "legal": true,
+        "wave": 1,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 45.0,
+          "best_path": "oracle_vcgmax_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_block__split_vf__G8",
+        "mode": "per_block",
+        "path": "split_vf",
+        "G": 8,
+        "legal": true,
+        "wave": 1,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 46.0,
+          "best_path": "oracle_vcgmax_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "per_block__split_vf__G16",
+        "mode": "per_block",
+        "path": "split_vf",
+        "G": 16,
+        "legal": false,
+        "wave": 0,
+        "status": "todo",
+        "notes": "per_block strip usually G<=8; G=16 optional later"
+      },
+      {
+        "id": "cast_back__keeplive_vbrc__G2",
+        "mode": "cast_back",
+        "path": "keeplive_vbrc",
+        "G": 2,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vbrc",
+          "score": 4.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "cast_back__keeplive_vbrc__G4",
+        "mode": "cast_back",
+        "path": "keeplive_vbrc",
+        "G": 4,
+        "legal": true,
+        "wave": 1,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vbrc",
+          "score": 4.0,
+          "best_path": "oracle_vcgmax_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "cast_back__keeplive_vbrc__G8",
+        "mode": "cast_back",
+        "path": "keeplive_vbrc",
+        "G": 8,
+        "legal": true,
+        "wave": 1,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vbrc",
+          "score": 8.0,
+          "best_path": "oracle_vcgmax_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "cast_back__keeplive_vbrc__G16",
+        "mode": "cast_back",
+        "path": "keeplive_vbrc",
+        "G": 16,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vbrc",
+          "score": 8.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "cast_back__keeplive_vselr__G2",
+        "mode": "cast_back",
+        "path": "keeplive_vselr",
+        "G": 2,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "vselr legal but usually worse; still measure; offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vselr",
+          "score": 18.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "cast_back__keeplive_vselr__G4",
+        "mode": "cast_back",
+        "path": "keeplive_vselr",
+        "G": 4,
+        "legal": true,
+        "wave": 1,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vselr",
+          "score": 18.0,
+          "best_path": "oracle_vcgmax_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "cast_back__keeplive_vselr__G8",
+        "mode": "cast_back",
+        "path": "keeplive_vselr",
+        "G": 8,
+        "legal": true,
+        "wave": 1,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vselr",
+          "score": 34.0,
+          "best_path": "oracle_vcgmax_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "cast_back__keeplive_vselr__G16",
+        "mode": "cast_back",
+        "path": "keeplive_vselr",
+        "G": 16,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vselr",
+          "score": 34.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "cast_back__compact_st_brc_e2b_ld__G2",
+        "mode": "cast_back",
+        "path": "compact_st_brc_e2b_ld",
+        "G": 2,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 1.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "cast_back__compact_st_brc_e2b_ld__G4",
+        "mode": "cast_back",
+        "path": "compact_st_brc_e2b_ld",
+        "G": 4,
+        "legal": true,
+        "wave": 1,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 1.0,
+          "best_path": "oracle_vcgmax_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "cast_back__compact_st_brc_e2b_ld__G8",
+        "mode": "cast_back",
+        "path": "compact_st_brc_e2b_ld",
+        "G": 8,
+        "legal": true,
+        "wave": 1,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 2.0,
+          "best_path": "oracle_vcgmax_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "cast_back__compact_st_brc_e2b_ld__G16",
+        "mode": "cast_back",
+        "path": "compact_st_brc_e2b_ld",
+        "G": 16,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 2.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "cast_back__split_vf__G2",
+        "mode": "cast_back",
+        "path": "split_vf",
+        "G": 2,
+        "legal": false,
+        "wave": 0,
+        "status": "todo",
+        "notes": "cast_back typically same-VF scale expand"
+      },
+      {
+        "id": "cast_back__split_vf__G4",
+        "mode": "cast_back",
+        "path": "split_vf",
+        "G": 4,
+        "legal": false,
+        "wave": 0,
+        "status": "todo",
+        "notes": "cast_back typically same-VF scale expand"
+      },
+      {
+        "id": "cast_back__split_vf__G8",
+        "mode": "cast_back",
+        "path": "split_vf",
+        "G": 8,
+        "legal": false,
+        "wave": 0,
+        "status": "todo",
+        "notes": "cast_back typically same-VF scale expand"
+      },
+      {
+        "id": "cast_back__split_vf__G16",
+        "mode": "cast_back",
+        "path": "split_vf",
+        "G": 16,
+        "legal": false,
+        "wave": 0,
+        "status": "todo",
+        "notes": "cast_back typically same-VF scale expand"
+      },
+      {
+        "id": "BlkScaleMul__keeplive_vbrc__G2",
+        "mode": "BlkScaleMul",
+        "path": "keeplive_vbrc",
+        "G": 2,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vbrc",
+          "score": 4.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "BlkScaleMul__keeplive_vbrc__G4",
+        "mode": "BlkScaleMul",
+        "path": "keeplive_vbrc",
+        "G": 4,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vbrc",
+          "score": 4.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "BlkScaleMul__keeplive_vbrc__G8",
+        "mode": "BlkScaleMul",
+        "path": "keeplive_vbrc",
+        "G": 8,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vbrc",
+          "score": 8.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "BlkScaleMul__keeplive_vbrc__G16",
+        "mode": "BlkScaleMul",
+        "path": "keeplive_vbrc",
+        "G": 16,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vbrc",
+          "score": 8.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "BlkScaleMul__keeplive_vselr__G2",
+        "mode": "BlkScaleMul",
+        "path": "keeplive_vselr",
+        "G": 2,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "vselr legal but usually worse; still measure; offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vselr",
+          "score": 18.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "BlkScaleMul__keeplive_vselr__G4",
+        "mode": "BlkScaleMul",
+        "path": "keeplive_vselr",
+        "G": 4,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vselr",
+          "score": 18.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "BlkScaleMul__keeplive_vselr__G8",
+        "mode": "BlkScaleMul",
+        "path": "keeplive_vselr",
+        "G": 8,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vselr",
+          "score": 34.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "BlkScaleMul__keeplive_vselr__G16",
+        "mode": "BlkScaleMul",
+        "path": "keeplive_vselr",
+        "G": 16,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vselr",
+          "score": 34.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "BlkScaleMul__compact_st_brc_e2b_ld__G2",
+        "mode": "BlkScaleMul",
+        "path": "compact_st_brc_e2b_ld",
+        "G": 2,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 1.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "BlkScaleMul__compact_st_brc_e2b_ld__G4",
+        "mode": "BlkScaleMul",
+        "path": "compact_st_brc_e2b_ld",
+        "G": 4,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 1.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "BlkScaleMul__compact_st_brc_e2b_ld__G8",
+        "mode": "BlkScaleMul",
+        "path": "compact_st_brc_e2b_ld",
+        "G": 8,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 2.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "BlkScaleMul__compact_st_brc_e2b_ld__G16",
+        "mode": "BlkScaleMul",
+        "path": "compact_st_brc_e2b_ld",
+        "G": 16,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 2.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "BlkScaleMul__split_vf__G2",
+        "mode": "BlkScaleMul",
+        "path": "split_vf",
+        "G": 2,
+        "legal": false,
+        "wave": 0,
+        "status": "todo",
+        "notes": "BlkScaleMul is KeepLive BRC_BLK consumer"
+      },
+      {
+        "id": "BlkScaleMul__split_vf__G4",
+        "mode": "BlkScaleMul",
+        "path": "split_vf",
+        "G": 4,
+        "legal": false,
+        "wave": 0,
+        "status": "todo",
+        "notes": "BlkScaleMul is KeepLive BRC_BLK consumer"
+      },
+      {
+        "id": "BlkScaleMul__split_vf__G8",
+        "mode": "BlkScaleMul",
+        "path": "split_vf",
+        "G": 8,
+        "legal": false,
+        "wave": 0,
+        "status": "todo",
+        "notes": "BlkScaleMul is KeepLive BRC_BLK consumer"
+      },
+      {
+        "id": "BlkScaleMul__split_vf__G16",
+        "mode": "BlkScaleMul",
+        "path": "split_vf",
+        "G": 16,
+        "legal": false,
+        "wave": 0,
+        "status": "todo",
+        "notes": "BlkScaleMul is KeepLive BRC_BLK consumer"
+      },
+      {
+        "id": "VFComputeScaleMXFP4__keeplive_vbrc__G2",
+        "mode": "VFComputeScaleMXFP4",
+        "path": "keeplive_vbrc",
+        "G": 2,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vbrc",
+          "score": 4.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "VFComputeScaleMXFP4__keeplive_vbrc__G4",
+        "mode": "VFComputeScaleMXFP4",
+        "path": "keeplive_vbrc",
+        "G": 4,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vbrc",
+          "score": 4.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "VFComputeScaleMXFP4__keeplive_vbrc__G8",
+        "mode": "VFComputeScaleMXFP4",
+        "path": "keeplive_vbrc",
+        "G": 8,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vbrc",
+          "score": 8.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "VFComputeScaleMXFP4__keeplive_vbrc__G16",
+        "mode": "VFComputeScaleMXFP4",
+        "path": "keeplive_vbrc",
+        "G": 16,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vbrc",
+          "score": 8.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "VFComputeScaleMXFP4__keeplive_vselr__G2",
+        "mode": "VFComputeScaleMXFP4",
+        "path": "keeplive_vselr",
+        "G": 2,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "vselr legal but usually worse; still measure; offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vselr",
+          "score": 18.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "VFComputeScaleMXFP4__keeplive_vselr__G4",
+        "mode": "VFComputeScaleMXFP4",
+        "path": "keeplive_vselr",
+        "G": 4,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vselr",
+          "score": 18.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "VFComputeScaleMXFP4__keeplive_vselr__G8",
+        "mode": "VFComputeScaleMXFP4",
+        "path": "keeplive_vselr",
+        "G": 8,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vselr",
+          "score": 34.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "VFComputeScaleMXFP4__keeplive_vselr__G16",
+        "mode": "VFComputeScaleMXFP4",
+        "path": "keeplive_vselr",
+        "G": 16,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "vselr",
+          "score": 34.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "VFComputeScaleMXFP4__compact_st_brc_e2b_ld__G2",
+        "mode": "VFComputeScaleMXFP4",
+        "path": "compact_st_brc_e2b_ld",
+        "G": 2,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 1.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "VFComputeScaleMXFP4__compact_st_brc_e2b_ld__G4",
+        "mode": "VFComputeScaleMXFP4",
+        "path": "compact_st_brc_e2b_ld",
+        "G": 4,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 1.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "VFComputeScaleMXFP4__compact_st_brc_e2b_ld__G8",
+        "mode": "VFComputeScaleMXFP4",
+        "path": "compact_st_brc_e2b_ld",
+        "G": 8,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 2.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "VFComputeScaleMXFP4__compact_st_brc_e2b_ld__G16",
+        "mode": "VFComputeScaleMXFP4",
+        "path": "compact_st_brc_e2b_ld",
+        "G": 16,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 2.0,
+          "best_path": "ub_brc",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "VFComputeScaleMXFP4__split_vf__G2",
+        "mode": "VFComputeScaleMXFP4",
+        "path": "split_vf",
+        "G": 2,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 45.0,
+          "best_path": "oracle_vgroup_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "VFComputeScaleMXFP4__split_vf__G4",
+        "mode": "VFComputeScaleMXFP4",
+        "path": "split_vf",
+        "G": 4,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 45.0,
+          "best_path": "oracle_vgroup_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "VFComputeScaleMXFP4__split_vf__G8",
+        "mode": "VFComputeScaleMXFP4",
+        "path": "split_vf",
+        "G": 8,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 46.0,
+          "best_path": "oracle_vgroup_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      },
+      {
+        "id": "VFComputeScaleMXFP4__split_vf__G16",
+        "mode": "VFComputeScaleMXFP4",
+        "path": "split_vf",
+        "G": 16,
+        "legal": true,
+        "wave": 2,
+        "status": "offline_pass",
+        "notes": "offline_pass: structural+cost; msprof skipped_no_npu",
+        "result": {
+          "cost_path": "ub_brc",
+          "score": 46.0,
+          "best_path": "oracle_vgroup_bcast",
+          "measure_status": "skipped_no_npu"
+        }
+      }
+    ],
+    "counts": {
+      "raw": 80,
+      "legal": 68,
+      "illegal": 12,
+      "wave1": 22,
+      "wave2": 46
+    }
+  },
+  "partial_residuals_done": [
+    "TK-MHC-01",
+    "Q-VMI-01",
+    "Q-VMI-02",
+    "Q-VMI-03",
+    "P-BRC-01"
+  ],
+  "L1_cells": [
+    {
+      "id": "R1__Q-CI-PT-01__scalar_vdup",
+      "rule": "R1",
+      "benchmark_id": "Q-CI-PT-01",
+      "variant": "scalar_vdup",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 1.0,
+        "variant": "scalar_vdup"
+      }
+    },
+    {
+      "id": "R1__Q-CI-PT-01__scalar_brc_ld",
+      "rule": "R1",
+      "benchmark_id": "Q-CI-PT-01",
+      "variant": "scalar_brc_ld",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 0.5,
+        "variant": "scalar_brc_ld"
+      }
+    },
+    {
+      "id": "R1__TK-MHC-01__scalar_vdup",
+      "rule": "R1",
+      "benchmark_id": "TK-MHC-01",
+      "variant": "scalar_vdup",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 1.0,
+        "variant": "scalar_vdup"
+      }
+    },
+    {
+      "id": "R1__TK-MHC-01__scalar_brc_ld",
+      "rule": "R1",
+      "benchmark_id": "TK-MHC-01",
+      "variant": "scalar_brc_ld",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 0.5,
+        "variant": "scalar_brc_ld"
+      }
+    },
+    {
+      "id": "R1__TK-MHC-02__scalar_vdup",
+      "rule": "R1",
+      "benchmark_id": "TK-MHC-02",
+      "variant": "scalar_vdup",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 1.0,
+        "variant": "scalar_vdup"
+      }
+    },
+    {
+      "id": "R1__TK-MHC-02__scalar_brc_ld",
+      "rule": "R1",
+      "benchmark_id": "TK-MHC-02",
+      "variant": "scalar_brc_ld",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 0.5,
+        "variant": "scalar_brc_ld"
+      }
+    },
+    {
+      "id": "R1__P-BRC-01__scalar_vdup",
+      "rule": "R1",
+      "benchmark_id": "P-BRC-01",
+      "variant": "scalar_vdup",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 1.0,
+        "variant": "scalar_vdup"
+      }
+    },
+    {
+      "id": "R1__P-BRC-01__scalar_brc_ld",
+      "rule": "R1",
+      "benchmark_id": "P-BRC-01",
+      "variant": "scalar_brc_ld",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 0.5,
+        "variant": "scalar_brc_ld"
+      }
+    },
+    {
+      "id": "R2__P-RED-01__direct_vcg",
+      "rule": "R2",
+      "benchmark_id": "P-RED-01",
+      "variant": "direct_vcg",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 2.142857142857143,
+        "variant": "direct_vcg"
+      }
+    },
+    {
+      "id": "R2__P-RED-01__fold_vcg",
+      "rule": "R2",
+      "benchmark_id": "P-RED-01",
+      "variant": "fold_vcg",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 2.642857142857143,
+        "variant": "fold_vcg"
+      }
+    },
+    {
+      "id": "R2__P-RED-01__masked_workaround",
+      "rule": "R2",
+      "benchmark_id": "P-RED-01",
+      "variant": "masked_workaround",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 12.571428571428571,
+        "variant": "masked_workaround"
+      }
+    },
+    {
+      "id": "R2__P-RED-01__materialize_reduce",
+      "rule": "R2",
+      "benchmark_id": "P-RED-01",
+      "variant": "materialize_reduce",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 4.142857142857142,
+        "variant": "materialize_reduce"
+      }
+    },
+    {
+      "id": "R2__P-RED-01B__direct_vcg",
+      "rule": "R2",
+      "benchmark_id": "P-RED-01B",
+      "variant": "direct_vcg",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 2.142857142857143,
+        "variant": "direct_vcg"
+      }
+    },
+    {
+      "id": "R2__P-RED-01B__fold_vcg",
+      "rule": "R2",
+      "benchmark_id": "P-RED-01B",
+      "variant": "fold_vcg",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 2.642857142857143,
+        "variant": "fold_vcg"
+      }
+    },
+    {
+      "id": "R2__P-RED-01B__masked_workaround",
+      "rule": "R2",
+      "benchmark_id": "P-RED-01B",
+      "variant": "masked_workaround",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 12.571428571428571,
+        "variant": "masked_workaround"
+      }
+    },
+    {
+      "id": "R2__P-RED-01B__materialize_reduce",
+      "rule": "R2",
+      "benchmark_id": "P-RED-01B",
+      "variant": "materialize_reduce",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 4.142857142857142,
+        "variant": "materialize_reduce"
+      }
+    },
+    {
+      "id": "R2__P-QUANT-01__direct_vcg",
+      "rule": "R2",
+      "benchmark_id": "P-QUANT-01",
+      "variant": "direct_vcg",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 2.142857142857143,
+        "variant": "direct_vcg"
+      }
+    },
+    {
+      "id": "R2__P-QUANT-01__fold_vcg",
+      "rule": "R2",
+      "benchmark_id": "P-QUANT-01",
+      "variant": "fold_vcg",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 2.642857142857143,
+        "variant": "fold_vcg"
+      }
+    },
+    {
+      "id": "R2__P-QUANT-01__masked_workaround",
+      "rule": "R2",
+      "benchmark_id": "P-QUANT-01",
+      "variant": "masked_workaround",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 12.571428571428571,
+        "variant": "masked_workaround"
+      }
+    },
+    {
+      "id": "R2__P-QUANT-01__materialize_reduce",
+      "rule": "R2",
+      "benchmark_id": "P-QUANT-01",
+      "variant": "materialize_reduce",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 4.142857142857142,
+        "variant": "materialize_reduce"
+      }
+    },
+    {
+      "id": "R3__Q-VMI-01__keeplive_vbrc",
+      "rule": "R3",
+      "benchmark_id": "Q-VMI-01",
+      "variant": "keeplive_vbrc",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 4.0,
+        "variant": "keeplive_vbrc"
+      }
+    },
+    {
+      "id": "R3__Q-VMI-01__keeplive_vselr",
+      "rule": "R3",
+      "benchmark_id": "Q-VMI-01",
+      "variant": "keeplive_vselr",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 18.0,
+        "variant": "keeplive_vselr"
+      }
+    },
+    {
+      "id": "R3__Q-VMI-01__compact_st_brc_e2b_ld",
+      "rule": "R3",
+      "benchmark_id": "Q-VMI-01",
+      "variant": "compact_st_brc_e2b_ld",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 1.0,
+        "variant": "compact_st_brc_e2b_ld"
+      }
+    },
+    {
+      "id": "R3__Q-VMI-01__host_tile",
+      "rule": "R3",
+      "benchmark_id": "Q-VMI-01",
+      "variant": "host_tile",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 100.25,
+        "variant": "host_tile"
+      }
+    },
+    {
+      "id": "R3__Q-VMI-02__keeplive_vbrc",
+      "rule": "R3",
+      "benchmark_id": "Q-VMI-02",
+      "variant": "keeplive_vbrc",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 4.0,
+        "variant": "keeplive_vbrc"
+      }
+    },
+    {
+      "id": "R3__Q-VMI-02__keeplive_vselr",
+      "rule": "R3",
+      "benchmark_id": "Q-VMI-02",
+      "variant": "keeplive_vselr",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 18.0,
+        "variant": "keeplive_vselr"
+      }
+    },
+    {
+      "id": "R3__Q-VMI-02__compact_st_brc_e2b_ld",
+      "rule": "R3",
+      "benchmark_id": "Q-VMI-02",
+      "variant": "compact_st_brc_e2b_ld",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 1.0,
+        "variant": "compact_st_brc_e2b_ld"
+      }
+    },
+    {
+      "id": "R3__Q-VMI-02__host_tile",
+      "rule": "R3",
+      "benchmark_id": "Q-VMI-02",
+      "variant": "host_tile",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 100.25,
+        "variant": "host_tile"
+      }
+    },
+    {
+      "id": "R3__Q-VMI-03__keeplive_vbrc",
+      "rule": "R3",
+      "benchmark_id": "Q-VMI-03",
+      "variant": "keeplive_vbrc",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 4.0,
+        "variant": "keeplive_vbrc"
+      }
+    },
+    {
+      "id": "R3__Q-VMI-03__keeplive_vselr",
+      "rule": "R3",
+      "benchmark_id": "Q-VMI-03",
+      "variant": "keeplive_vselr",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 18.0,
+        "variant": "keeplive_vselr"
+      }
+    },
+    {
+      "id": "R3__Q-VMI-03__compact_st_brc_e2b_ld",
+      "rule": "R3",
+      "benchmark_id": "Q-VMI-03",
+      "variant": "compact_st_brc_e2b_ld",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 1.0,
+        "variant": "compact_st_brc_e2b_ld"
+      }
+    },
+    {
+      "id": "R3__Q-VMI-03__host_tile",
+      "rule": "R3",
+      "benchmark_id": "Q-VMI-03",
+      "variant": "host_tile",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 100.25,
+        "variant": "host_tile"
+      }
+    },
+    {
+      "id": "R3__P-BRC-02__keeplive_vbrc",
+      "rule": "R3",
+      "benchmark_id": "P-BRC-02",
+      "variant": "keeplive_vbrc",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 4.0,
+        "variant": "keeplive_vbrc"
+      }
+    },
+    {
+      "id": "R3__P-BRC-02__keeplive_vselr",
+      "rule": "R3",
+      "benchmark_id": "P-BRC-02",
+      "variant": "keeplive_vselr",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 18.0,
+        "variant": "keeplive_vselr"
+      }
+    },
+    {
+      "id": "R3__P-BRC-02__compact_st_brc_e2b_ld",
+      "rule": "R3",
+      "benchmark_id": "P-BRC-02",
+      "variant": "compact_st_brc_e2b_ld",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 1.0,
+        "variant": "compact_st_brc_e2b_ld"
+      }
+    },
+    {
+      "id": "R3__P-BRC-02__host_tile",
+      "rule": "R3",
+      "benchmark_id": "P-BRC-02",
+      "variant": "host_tile",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 100.25,
+        "variant": "host_tile"
+      }
+    },
+    {
+      "id": "R3__P-BRC-03__keeplive_vbrc",
+      "rule": "R3",
+      "benchmark_id": "P-BRC-03",
+      "variant": "keeplive_vbrc",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 4.0,
+        "variant": "keeplive_vbrc"
+      }
+    },
+    {
+      "id": "R3__P-BRC-03__keeplive_vselr",
+      "rule": "R3",
+      "benchmark_id": "P-BRC-03",
+      "variant": "keeplive_vselr",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 18.0,
+        "variant": "keeplive_vselr"
+      }
+    },
+    {
+      "id": "R3__P-BRC-03__compact_st_brc_e2b_ld",
+      "rule": "R3",
+      "benchmark_id": "P-BRC-03",
+      "variant": "compact_st_brc_e2b_ld",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 1.0,
+        "variant": "compact_st_brc_e2b_ld"
+      }
+    },
+    {
+      "id": "R3__P-BRC-03__host_tile",
+      "rule": "R3",
+      "benchmark_id": "P-BRC-03",
+      "variant": "host_tile",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 100.25,
+        "variant": "host_tile"
+      }
+    },
+    {
+      "id": "R3+R9__Q-VMI-01__compact_st_brc_e2b_ld",
+      "rule": "R3+R9",
+      "benchmark_id": "Q-VMI-01",
+      "variant": "compact_st_brc_e2b_ld",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 1.0,
+        "variant": "compact_st_brc_e2b_ld"
+      }
+    },
+    {
+      "id": "R3+R9__Q-VMI-01__keeplive_exu",
+      "rule": "R3+R9",
+      "benchmark_id": "Q-VMI-01",
+      "variant": "keeplive_exu",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 4.0,
+        "variant": "keeplive_exu"
+      }
+    },
+    {
+      "id": "R3+R9__Q-VMI-01__split_vf",
+      "rule": "R3+R9",
+      "benchmark_id": "Q-VMI-01",
+      "variant": "split_vf",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 45.0,
+        "variant": "split_vf"
+      }
+    },
+    {
+      "id": "R3+R9__Q-VMI-02__compact_st_brc_e2b_ld",
+      "rule": "R3+R9",
+      "benchmark_id": "Q-VMI-02",
+      "variant": "compact_st_brc_e2b_ld",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 1.0,
+        "variant": "compact_st_brc_e2b_ld"
+      }
+    },
+    {
+      "id": "R3+R9__Q-VMI-02__keeplive_exu",
+      "rule": "R3+R9",
+      "benchmark_id": "Q-VMI-02",
+      "variant": "keeplive_exu",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 4.0,
+        "variant": "keeplive_exu"
+      }
+    },
+    {
+      "id": "R3+R9__Q-VMI-02__split_vf",
+      "rule": "R3+R9",
+      "benchmark_id": "Q-VMI-02",
+      "variant": "split_vf",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 45.0,
+        "variant": "split_vf"
+      }
+    },
+    {
+      "id": "R3+R9__Q-VMI-03__compact_st_brc_e2b_ld",
+      "rule": "R3+R9",
+      "benchmark_id": "Q-VMI-03",
+      "variant": "compact_st_brc_e2b_ld",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 1.0,
+        "variant": "compact_st_brc_e2b_ld"
+      }
+    },
+    {
+      "id": "R3+R9__Q-VMI-03__keeplive_exu",
+      "rule": "R3+R9",
+      "benchmark_id": "Q-VMI-03",
+      "variant": "keeplive_exu",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 4.0,
+        "variant": "keeplive_exu"
+      }
+    },
+    {
+      "id": "R3+R9__Q-VMI-03__split_vf",
+      "rule": "R3+R9",
+      "benchmark_id": "Q-VMI-03",
+      "variant": "split_vf",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 45.0,
+        "variant": "split_vf"
+      }
+    },
+    {
+      "id": "R3+R9__P-BRC-04__compact_st_brc_e2b_ld",
+      "rule": "R3+R9",
+      "benchmark_id": "P-BRC-04",
+      "variant": "compact_st_brc_e2b_ld",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 1.0,
+        "variant": "compact_st_brc_e2b_ld"
+      }
+    },
+    {
+      "id": "R3+R9__P-BRC-04__keeplive_exu",
+      "rule": "R3+R9",
+      "benchmark_id": "P-BRC-04",
+      "variant": "keeplive_exu",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 4.0,
+        "variant": "keeplive_exu"
+      }
+    },
+    {
+      "id": "R3+R9__P-BRC-04__split_vf",
+      "rule": "R3+R9",
+      "benchmark_id": "P-BRC-04",
+      "variant": "split_vf",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 45.0,
+        "variant": "split_vf"
+      }
+    },
+    {
+      "id": "R4__P-INT-01__lsu_dintlv_intlv",
+      "rule": "R4",
+      "benchmark_id": "P-INT-01",
+      "variant": "lsu_dintlv_intlv",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 1.0,
+        "variant": "lsu_dintlv_intlv"
+      }
+    },
+    {
+      "id": "R4__P-INT-01__norm_exu_shuffle",
+      "rule": "R4",
+      "benchmark_id": "P-INT-01",
+      "variant": "norm_exu_shuffle",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 5.0,
+        "variant": "norm_exu_shuffle"
+      }
+    },
+    {
+      "id": "R4__P-INT-02__lsu_dintlv_intlv",
+      "rule": "R4",
+      "benchmark_id": "P-INT-02",
+      "variant": "lsu_dintlv_intlv",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 1.0,
+        "variant": "lsu_dintlv_intlv"
+      }
+    },
+    {
+      "id": "R4__P-INT-02__norm_exu_shuffle",
+      "rule": "R4",
+      "benchmark_id": "P-INT-02",
+      "variant": "norm_exu_shuffle",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 5.0,
+        "variant": "norm_exu_shuffle"
+      }
+    },
+    {
+      "id": "R4__P-INT-03__lsu_dintlv_intlv",
+      "rule": "R4",
+      "benchmark_id": "P-INT-03",
+      "variant": "lsu_dintlv_intlv",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 1.0,
+        "variant": "lsu_dintlv_intlv"
+      }
+    },
+    {
+      "id": "R4__P-INT-03__norm_exu_shuffle",
+      "rule": "R4",
+      "benchmark_id": "P-INT-03",
+      "variant": "norm_exu_shuffle",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 5.0,
+        "variant": "norm_exu_shuffle"
+      }
+    },
+    {
+      "id": "R4__P-INT-04__lsu_dintlv_intlv",
+      "rule": "R4",
+      "benchmark_id": "P-INT-04",
+      "variant": "lsu_dintlv_intlv",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 1.0,
+        "variant": "lsu_dintlv_intlv"
+      }
+    },
+    {
+      "id": "R4__P-INT-04__norm_exu_shuffle",
+      "rule": "R4",
+      "benchmark_id": "P-INT-04",
+      "variant": "norm_exu_shuffle",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 5.0,
+        "variant": "norm_exu_shuffle"
+      }
+    },
+    {
+      "id": "R4__P-QUANT-02__lsu_dintlv_intlv",
+      "rule": "R4",
+      "benchmark_id": "P-QUANT-02",
+      "variant": "lsu_dintlv_intlv",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 1.0,
+        "variant": "lsu_dintlv_intlv"
+      }
+    },
+    {
+      "id": "R4__P-QUANT-02__norm_exu_shuffle",
+      "rule": "R4",
+      "benchmark_id": "P-QUANT-02",
+      "variant": "norm_exu_shuffle",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 5.0,
+        "variant": "norm_exu_shuffle"
+      }
+    },
+    {
+      "id": "R5+R6__P-PACK-01__lsu_pk_unpk_part",
+      "rule": "R5+R6",
+      "benchmark_id": "P-PACK-01",
+      "variant": "lsu_pk_unpk_part",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 1.0,
+        "variant": "lsu_pk_unpk_part"
+      }
+    },
+    {
+      "id": "R5+R6__P-PACK-01__exu_pack_norm",
+      "rule": "R5+R6",
+      "benchmark_id": "P-PACK-01",
+      "variant": "exu_pack_norm",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 5.0,
+        "variant": "exu_pack_norm"
+      }
+    },
+    {
+      "id": "R5+R6__P-PACK-02__lsu_pk_unpk_part",
+      "rule": "R5+R6",
+      "benchmark_id": "P-PACK-02",
+      "variant": "lsu_pk_unpk_part",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 1.0,
+        "variant": "lsu_pk_unpk_part"
+      }
+    },
+    {
+      "id": "R5+R6__P-PACK-02__exu_pack_norm",
+      "rule": "R5+R6",
+      "benchmark_id": "P-PACK-02",
+      "variant": "exu_pack_norm",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 5.0,
+        "variant": "exu_pack_norm"
+      }
+    },
+    {
+      "id": "R5+R6__P-PACK-03__lsu_pk_unpk_part",
+      "rule": "R5+R6",
+      "benchmark_id": "P-PACK-03",
+      "variant": "lsu_pk_unpk_part",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 1.0,
+        "variant": "lsu_pk_unpk_part"
+      }
+    },
+    {
+      "id": "R5+R6__P-PACK-03__exu_pack_norm",
+      "rule": "R5+R6",
+      "benchmark_id": "P-PACK-03",
+      "variant": "exu_pack_norm",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 5.0,
+        "variant": "exu_pack_norm"
+      }
+    },
+    {
+      "id": "R5+R6__P-PACK-04__lsu_pk_unpk_part",
+      "rule": "R5+R6",
+      "benchmark_id": "P-PACK-04",
+      "variant": "lsu_pk_unpk_part",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 1.0,
+        "variant": "lsu_pk_unpk_part"
+      }
+    },
+    {
+      "id": "R5+R6__P-PACK-04__exu_pack_norm",
+      "rule": "R5+R6",
+      "benchmark_id": "P-PACK-04",
+      "variant": "exu_pack_norm",
+      "status": "offline_pass",
+      "legal": true,
+      "notes": "",
+      "result": {
+        "score": 5.0,
+        "variant": "exu_pack_norm"
+      }
+    }
+  ]
+}

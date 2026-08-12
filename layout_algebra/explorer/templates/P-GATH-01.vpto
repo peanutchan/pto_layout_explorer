@@ -1,0 +1,180 @@
+module attributes {pto.backend = "vpto", pto.target_arch = "a5"} {
+  module attributes {pto.backend = "vpto", pto.kernel_kind = #pto.kernel_kind<vector>, pto.target_arch = "a5"} {
+    func.func @vmi_dynamic_quant_perchannel_f16_8x128_kernel(%arg0: !pto.ptr<f16, gm>, %arg1: !pto.ptr<f32, gm>, %arg2: !pto.ptr<ui8, gm>) attributes {pto.kernel} {
+      %c4_i16 = arith.constant 4 : i16
+      %c128_i16 = arith.constant 128 : i16
+      %c1_i16 = arith.constant 1 : i16
+      %c8_i16 = arith.constant 8 : i16
+      %c0_i16 = arith.constant 0 : i16
+      %false = arith.constant false
+      %c106496_i64 = arith.constant 106496 : i64
+      %c102400_i64 = arith.constant 102400 : i64
+      %c98304_i64 = arith.constant 98304 : i64
+      %c32768_i64 = arith.constant 32768 : i64
+      %c2048_i64 = arith.constant 2048 : i64
+      %c1024_i64 = arith.constant 1024 : i64
+      %c512_i64 = arith.constant 512 : i64
+      %c1_i64 = arith.constant 1 : i64
+      %c0_i64 = arith.constant 0 : i64
+      %cst = arith.constant 1.270000e+02 : f32
+      %cst_0 = arith.constant -1.280000e+02 : f32
+      %c256_i32 = arith.constant 256 : i32
+      %c128_i32 = arith.constant 128 : i32
+      %c8_i32 = arith.constant 8 : i32
+      %c127_i32 = arith.constant 127 : i32
+      %c0_i32 = arith.constant 0 : i32
+      %c256 = arith.constant 256 : index
+      %c128 = arith.constant 128 : index
+      %c8 = arith.constant 8 : index
+      %c0 = arith.constant 0 : index
+      %cst_1 = arith.constant 0.000000e+00 : f32
+      %cst_2 = arith.constant 0xFF800000 : f32
+      %c1_i32 = arith.constant 1 : i32
+      %c64 = arith.constant 64 : index
+      %c192 = arith.constant 192 : index
+      %c64_i32 = arith.constant 64 : i32
+      %c192_i32 = arith.constant 192 : i32
+      %0 = pto.castptr %c0_i64 : i64 -> !pto.ptr<f16, ub>
+      %1 = pto.castptr %c32768_i64 : i64 -> !pto.ptr<f32, ub>
+      %2 = pto.castptr %c98304_i64 : i64 -> !pto.ptr<f32, ub>
+      %3 = pto.castptr %c102400_i64 : i64 -> !pto.ptr<f32, ub>
+      %4 = pto.castptr %c106496_i64 : i64 -> !pto.ptr<ui8, ub>
+      pto.copy_gm_to_ubuf %arg0, %0, %c0_i64, %c1_i64, %c2048_i64, %c0_i64, %c0_i64, %false, %c0_i64, %c2048_i64, %c2048_i64 : !pto.ptr<f16, gm>, !pto.ptr<f16, ub>, i64, i64, i64, i64, i64, i1, i64, i64, i64
+      pto.set_flag[<PIPE_MTE2>, <PIPE_V>, <EVENT_ID0>]
+      pto.wait_flag[<PIPE_MTE2>, <PIPE_V>, <EVENT_ID0>]
+      pto.vecscope {
+        %5 = pto.pset_b16 "PAT_ALL" : !pto.mask<b16>
+        %6 = pto.pset_b32 "PAT_ALL" : !pto.mask<b32>
+        scf.for %arg3 = %c0_i16 to %c8_i16 step %c1_i16  : i16 {
+          %51 = arith.index_cast %arg3 : i16 to index
+          %52 = arith.muli %51, %c128 : index
+          %result = pto.vlds %0[%52] : !pto.ptr<f16, ub> -> !pto.vreg<128xf16>
+          %53 = pto.vcvt %result, %5 {part = "EVEN"} : !pto.vreg<128xf16>, !pto.mask<b16> -> !pto.vreg<64xf32>
+          %54 = pto.vcvt %result, %5 {part = "ODD"} : !pto.vreg<128xf16>, !pto.mask<b16> -> !pto.vreg<64xf32>
+          pto.vstsx2 %53, %54, %1[%52], "INTLV_B32", %6 : !pto.vreg<64xf32>, !pto.vreg<64xf32>, !pto.ptr<f32, ub>, index, !pto.mask<b32>
+        }
+        %7 = pto.pge_b32 "PAT_VL8" : !pto.mask<b32>
+        %8 = pto.pge_b32 "PAT_ALLF" : !pto.mask<b32>
+        %9 = pto.vci %c0_i32 : i32 -> !pto.vreg<64xi32>
+        %10 = pto.vci %c64_i32 : i32 -> !pto.vreg<64xi32>
+        %11 = pto.vdup %c128_i32, %6 : i32, !pto.mask<b32> -> !pto.vreg<64xi32>
+        %12 = pto.vmul %9, %11, %6 : !pto.vreg<64xi32>, !pto.vreg<64xi32>, !pto.mask<b32> -> !pto.vreg<64xi32>
+        %13 = pto.vmul %10, %11, %6 : !pto.vreg<64xi32>, !pto.vreg<64xi32>, !pto.mask<b32> -> !pto.vreg<64xi32>
+        %14 = pto.vdup %cst_1, %6 : f32, !pto.mask<b32> -> !pto.vreg<64xf32>
+        %15 = pto.vdup %cst_2, %6 : f32, !pto.mask<b32> -> !pto.vreg<64xf32>
+        %16 = pto.pge_b32 "PAT_VL1" : !pto.mask<b32>
+        %17 = pto.vdup %cst, %6 : f32, !pto.mask<b32> -> !pto.vreg<64xf32>
+        %mask, %scalar_out = pto.plt_b32 %c1_i32 : i32 -> !pto.mask<b32>, i32
+        scf.for %arg3 = %c0_i16 to %c128_i16 step %c1_i16  : i16 {
+          %51 = arith.index_cast %arg3 : i16 to index
+          %52 = arith.index_cast %51 : index to i32
+          %53 = pto.vdup %52, %6 : i32, !pto.mask<b32> -> !pto.vreg<64xi32>
+          %54 = pto.vadd %12, %53, %6 : !pto.vreg<64xi32>, !pto.vreg<64xi32>, !pto.mask<b32> -> !pto.vreg<64xi32>
+          %55 = pto.vadd %13, %53, %6 : !pto.vreg<64xi32>, !pto.vreg<64xi32>, !pto.mask<b32> -> !pto.vreg<64xi32>
+          %56 = pto.vgather2_bc %1, %54, %7 : !pto.ptr<f32, ub>, !pto.vreg<64xi32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+          %57 = pto.vsel %56, %14, %7 : !pto.vreg<64xf32>, !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+          %58 = pto.vgather2_bc %1, %55, %8 : !pto.ptr<f32, ub>, !pto.vreg<64xi32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+          %59 = pto.vsel %58, %14, %8 : !pto.vreg<64xf32>, !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+          %60 = pto.vabs %57, %6 : !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+          %61 = pto.vabs %59, %6 : !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+          %62 = pto.vcmax %60, %7 : !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+          %63 = pto.vmax %62, %15, %16 : !pto.vreg<64xf32>, !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+          %64 = pto.vcmax %61, %8 : !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+          %65 = pto.vmax %64, %63, %16 : !pto.vreg<64xf32>, !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+          %66 = pto.vdiv %65, %17, %6 : !pto.vreg<64xf32>, !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+          %67 = arith.muli %51, %c8 : index
+          pto.vsts %66, %2[%67], %mask : !pto.vreg<64xf32>, !pto.ptr<f32, ub>, !pto.mask<b32>
+        }
+        %18 = pto.pge_b32 "PAT_ALL" : !pto.mask<b32>
+        %19 = pto.vdup %c8_i32, %6 : i32, !pto.mask<b32> -> !pto.vreg<64xi32>
+        %20 = pto.vmul %9, %19, %6 : !pto.vreg<64xi32>, !pto.vreg<64xi32>, !pto.mask<b32> -> !pto.vreg<64xi32>
+        %21 = pto.vmul %10, %19, %6 : !pto.vreg<64xi32>, !pto.vreg<64xi32>, !pto.mask<b32> -> !pto.vreg<64xi32>
+        %22 = pto.vgather2_bc %2, %20, %18 : !pto.ptr<f32, ub>, !pto.vreg<64xi32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+        %23 = pto.vsel %22, %14, %18 : !pto.vreg<64xf32>, !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+        %24 = pto.vgather2_bc %2, %21, %18 : !pto.ptr<f32, ub>, !pto.vreg<64xi32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+        %25 = pto.vsel %24, %14, %18 : !pto.vreg<64xf32>, !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+        pto.vsts %23, %3[%c0], %6 : !pto.vreg<64xf32>, !pto.ptr<f32, ub>, !pto.mask<b32>
+        pto.vsts %25, %3[%c64], %6 : !pto.vreg<64xf32>, !pto.ptr<f32, ub>, !pto.mask<b32>
+        %26 = pto.vci %c128_i32 : i32 -> !pto.vreg<64xi32>
+        %27 = pto.vci %c192_i32 : i32 -> !pto.vreg<64xi32>
+        %28 = pto.vdup %c127_i32, %6 : i32, !pto.mask<b32> -> !pto.vreg<64xi32>
+        %29 = pto.vand %9, %28, %6 : !pto.vreg<64xi32>, !pto.vreg<64xi32>, !pto.mask<b32> -> !pto.vreg<64xi32>
+        %30 = pto.vand %10, %28, %6 : !pto.vreg<64xi32>, !pto.vreg<64xi32>, !pto.mask<b32> -> !pto.vreg<64xi32>
+        %31 = pto.vand %26, %28, %6 : !pto.vreg<64xi32>, !pto.vreg<64xi32>, !pto.mask<b32> -> !pto.vreg<64xi32>
+        %32 = pto.vand %27, %28, %6 : !pto.vreg<64xi32>, !pto.vreg<64xi32>, !pto.mask<b32> -> !pto.vreg<64xi32>
+        %33 = pto.vmul %29, %19, %6 : !pto.vreg<64xi32>, !pto.vreg<64xi32>, !pto.mask<b32> -> !pto.vreg<64xi32>
+        %34 = pto.vmul %30, %19, %6 : !pto.vreg<64xi32>, !pto.vreg<64xi32>, !pto.mask<b32> -> !pto.vreg<64xi32>
+        %35 = pto.vmul %31, %19, %6 : !pto.vreg<64xi32>, !pto.vreg<64xi32>, !pto.mask<b32> -> !pto.vreg<64xi32>
+        %36 = pto.vmul %32, %19, %6 : !pto.vreg<64xi32>, !pto.vreg<64xi32>, !pto.mask<b32> -> !pto.vreg<64xi32>
+        %37 = pto.vgather2_bc %2, %33, %18 : !pto.ptr<f32, ub>, !pto.vreg<64xi32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+        %38 = pto.vsel %37, %14, %18 : !pto.vreg<64xf32>, !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+        %39 = pto.vgather2_bc %2, %34, %18 : !pto.ptr<f32, ub>, !pto.vreg<64xi32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+        %40 = pto.vsel %39, %14, %18 : !pto.vreg<64xf32>, !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+        %41 = pto.vgather2_bc %2, %35, %18 : !pto.ptr<f32, ub>, !pto.vreg<64xi32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+        %42 = pto.vsel %41, %14, %18 : !pto.vreg<64xf32>, !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+        %43 = pto.vgather2_bc %2, %36, %18 : !pto.ptr<f32, ub>, !pto.vreg<64xi32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+        %44 = pto.vsel %43, %14, %18 : !pto.vreg<64xf32>, !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+        %45 = pto.vdup %cst_0, %6 : f32, !pto.mask<b32> -> !pto.vreg<64xf32>
+        %46 = pto.vdup %c0_i32, %6 : i32, !pto.mask<b32> -> !pto.vreg<64xi32>
+        %47 = pto.vbitcast %46 : !pto.vreg<64xi32> -> !pto.vreg<64xsi32>
+        %48 = pto.vdup %c256_i32, %6 : i32, !pto.mask<b32> -> !pto.vreg<64xi32>
+        %49 = pto.vbitcast %48 : !pto.vreg<64xi32> -> !pto.vreg<64xsi32>
+        %50 = pto.pge_b32 "PAT_VL64" : !pto.mask<b32>
+        scf.for %arg3 = %c0_i16 to %c4_i16 step %c1_i16  : i16 {
+          %51 = arith.index_cast %arg3 : i16 to index
+          %52 = arith.muli %51, %c256 : index
+          %result = pto.vlds %1[%52] : !pto.ptr<f32, ub> -> !pto.vreg<64xf32>
+          %53 = arith.addi %52, %c64 : index
+          %result_3 = pto.vlds %1[%53] : !pto.ptr<f32, ub> -> !pto.vreg<64xf32>
+          %54 = arith.addi %52, %c128 : index
+          %result_4 = pto.vlds %1[%54] : !pto.ptr<f32, ub> -> !pto.vreg<64xf32>
+          %55 = arith.addi %52, %c192 : index
+          %result_5 = pto.vlds %1[%55] : !pto.ptr<f32, ub> -> !pto.vreg<64xf32>
+          %56 = pto.vdiv %result, %38, %6 : !pto.vreg<64xf32>, !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+          %57 = pto.vdiv %result_3, %40, %6 : !pto.vreg<64xf32>, !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+          %58 = pto.vdiv %result_4, %42, %6 : !pto.vreg<64xf32>, !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+          %59 = pto.vdiv %result_5, %44, %6 : !pto.vreg<64xf32>, !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+          %60 = pto.vmax %56, %45, %6 : !pto.vreg<64xf32>, !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+          %61 = pto.vmax %57, %45, %6 : !pto.vreg<64xf32>, !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+          %62 = pto.vmax %58, %45, %6 : !pto.vreg<64xf32>, !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+          %63 = pto.vmax %59, %45, %6 : !pto.vreg<64xf32>, !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+          %64 = pto.vmin %60, %17, %6 : !pto.vreg<64xf32>, !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+          %65 = pto.vmin %61, %17, %6 : !pto.vreg<64xf32>, !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+          %66 = pto.vmin %62, %17, %6 : !pto.vreg<64xf32>, !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+          %67 = pto.vmin %63, %17, %6 : !pto.vreg<64xf32>, !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xf32>
+          %68 = pto.vcvt %64, %6 {rnd = "R", sat = "SAT"} : !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xsi32>
+          %69 = pto.vcvt %65, %6 {rnd = "R", sat = "SAT"} : !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xsi32>
+          %70 = pto.vcvt %66, %6 {rnd = "R", sat = "SAT"} : !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xsi32>
+          %71 = pto.vcvt %67, %6 {rnd = "R", sat = "SAT"} : !pto.vreg<64xf32>, !pto.mask<b32> -> !pto.vreg<64xsi32>
+          %72 = pto.vcmp %68, %47, %6, "lt" : !pto.vreg<64xsi32>, !pto.vreg<64xsi32>, !pto.mask<b32> -> !pto.mask<b32>
+          %73 = pto.vcmp %69, %47, %6, "lt" : !pto.vreg<64xsi32>, !pto.vreg<64xsi32>, !pto.mask<b32> -> !pto.mask<b32>
+          %74 = pto.vcmp %70, %47, %6, "lt" : !pto.vreg<64xsi32>, !pto.vreg<64xsi32>, !pto.mask<b32> -> !pto.mask<b32>
+          %75 = pto.vcmp %71, %47, %6, "lt" : !pto.vreg<64xsi32>, !pto.vreg<64xsi32>, !pto.mask<b32> -> !pto.mask<b32>
+          %76 = pto.vadd %68, %49, %6 : !pto.vreg<64xsi32>, !pto.vreg<64xsi32>, !pto.mask<b32> -> !pto.vreg<64xsi32>
+          %77 = pto.vadd %69, %49, %6 : !pto.vreg<64xsi32>, !pto.vreg<64xsi32>, !pto.mask<b32> -> !pto.vreg<64xsi32>
+          %78 = pto.vadd %70, %49, %6 : !pto.vreg<64xsi32>, !pto.vreg<64xsi32>, !pto.mask<b32> -> !pto.vreg<64xsi32>
+          %79 = pto.vadd %71, %49, %6 : !pto.vreg<64xsi32>, !pto.vreg<64xsi32>, !pto.mask<b32> -> !pto.vreg<64xsi32>
+          %80 = pto.vsel %76, %68, %72 : !pto.vreg<64xsi32>, !pto.vreg<64xsi32>, !pto.mask<b32> -> !pto.vreg<64xsi32>
+          %81 = pto.vsel %77, %69, %73 : !pto.vreg<64xsi32>, !pto.vreg<64xsi32>, !pto.mask<b32> -> !pto.vreg<64xsi32>
+          %82 = pto.vsel %78, %70, %74 : !pto.vreg<64xsi32>, !pto.vreg<64xsi32>, !pto.mask<b32> -> !pto.vreg<64xsi32>
+          %83 = pto.vsel %79, %71, %75 : !pto.vreg<64xsi32>, !pto.vreg<64xsi32>, !pto.mask<b32> -> !pto.vreg<64xsi32>
+          %84 = pto.vcvt %80, %6 {part = "P0", sat = "SAT"} : !pto.vreg<64xsi32>, !pto.mask<b32> -> !pto.vreg<256xui8>
+          %85 = pto.vcvt %81, %6 {part = "P0", sat = "SAT"} : !pto.vreg<64xsi32>, !pto.mask<b32> -> !pto.vreg<256xui8>
+          %86 = pto.vcvt %82, %6 {part = "P0", sat = "SAT"} : !pto.vreg<64xsi32>, !pto.mask<b32> -> !pto.vreg<256xui8>
+          %87 = pto.vcvt %83, %6 {part = "P0", sat = "SAT"} : !pto.vreg<64xsi32>, !pto.mask<b32> -> !pto.vreg<256xui8>
+          pto.vsts %84, %4[%52], %50 {dist = "PK4_B32"} : !pto.vreg<256xui8>, !pto.ptr<ui8, ub>, !pto.mask<b32>
+          pto.vsts %85, %4[%53], %50 {dist = "PK4_B32"} : !pto.vreg<256xui8>, !pto.ptr<ui8, ub>, !pto.mask<b32>
+          pto.vsts %86, %4[%54], %50 {dist = "PK4_B32"} : !pto.vreg<256xui8>, !pto.ptr<ui8, ub>, !pto.mask<b32>
+          pto.vsts %87, %4[%55], %50 {dist = "PK4_B32"} : !pto.vreg<256xui8>, !pto.ptr<ui8, ub>, !pto.mask<b32>
+        }
+      }
+      pto.set_flag[<PIPE_V>, <PIPE_MTE3>, <EVENT_ID0>]
+      pto.wait_flag[<PIPE_V>, <PIPE_MTE3>, <EVENT_ID0>]
+      pto.copy_ubuf_to_gm %3, %arg1, %c0_i64, %c1_i64, %c512_i64, %c0_i64, %c512_i64, %c512_i64 : !pto.ptr<f32, ub>, !pto.ptr<f32, gm>, i64, i64, i64, i64, i64, i64
+      pto.copy_ubuf_to_gm %4, %arg2, %c0_i64, %c1_i64, %c1024_i64, %c0_i64, %c1024_i64, %c1024_i64 : !pto.ptr<ui8, ub>, !pto.ptr<ui8, gm>, i64, i64, i64, i64, i64, i64
+      pto.barrier <PIPE_ALL>
+      return
+    }
+  }
+}
+

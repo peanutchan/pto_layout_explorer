@@ -1,0 +1,40 @@
+{
+  "pattern_id": "Q-VMI-01",
+  "kernel_symbol": "vmi_dynamic_quant_pertoken_bf16_4x32_kernel",
+  "vmi_template": "explorer/templates/Q-VMI-01.pto",
+  "arch": "a5",
+  "backend": "vpto",
+  "shape": {
+    "m": 1,
+    "n": 256,
+    "n_scale": 8,
+    "G": 8,
+    "dtype_in": "bf16",
+    "dtype_scale": "f32",
+    "dtype_out": "ui8"
+  },
+  "buffers": [
+    {"name": "src_gm", "role": "input", "elems": 256, "dtype": "bf16", "bytes": 512},
+    {"name": "scale_gm", "role": "output", "elems": 8, "dtype": "f32", "bytes": 32},
+    {"name": "out_gm", "role": "output", "elems": 256, "dtype": "ui8", "bytes": 256}
+  ],
+  "seed": 0,
+  "lanes": [
+    {"id": "legacy", "layout_mode": "legacy"},
+    {"id": "auto", "layout_mode": "auto"},
+    {
+      "id": "override_vselr",
+      "layout_mode": "override",
+      "layout_plan": "explorer/manifests/Q-VMI-01_override_vselr.plan"
+    }
+  ],
+  "correctness": {
+    "formula": "per-token dynamic quant: scale=amax/127, q=clamp(x/scale,-128,127) as ui8 wrap",
+    "atol_scale": 1e-3,
+    "exact_out": true
+  },
+  "notes": [
+    "Exact-path CA uses the explorer VMI template fatobj for each layout mode,",
+    "not a morph-matched wave-1 TileLang factory proxy."
+  ]
+}

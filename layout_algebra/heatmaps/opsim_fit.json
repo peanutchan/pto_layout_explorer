@@ -1,0 +1,36 @@
+{
+  "n_opsim_cells": 7,
+  "cells": [
+    "cast_back__compact_st_brc_e2b_ld__G8",
+    "cast_back__keeplive_vbrc__G8",
+    "per_block__compact_st_brc_e2b_ld__G8",
+    "per_block__keeplive_vbrc__G8",
+    "per_token__compact_st_brc_e2b_ld__G8",
+    "per_token__keeplive_vbrc__G8",
+    "per_token__split_vf__G8"
+  ],
+  "all_ok": true,
+  "claims": [
+    {
+      "claim": "cast_back_E2B_beats_vbrc",
+      "ok": true,
+      "detail": "compact=3.3684 vbrc=2.7826"
+    },
+    {
+      "claim": "per_block_keeplive_beats_ub_spill",
+      "ok": true,
+      "detail": "vbrc=1.9122 ub=1.7965"
+    },
+    {
+      "claim": "per_token_keeplive_beats_split_vf",
+      "ok": true,
+      "detail": "vbrc=1.9122 split=1.7965 (H1: avoid forced split)"
+    },
+    {
+      "claim": "per_token_compact_eq_split_builder",
+      "ok": true,
+      "detail": "compact=1.7964912280701755 split=1.7964912280701755"
+    }
+  ],
+  "note": "vselr cells currently compile-illegal on this TileLang/PTOAS stack; ui8 SF group_store omitted from quant morph microbench."
+}

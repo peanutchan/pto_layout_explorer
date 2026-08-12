@@ -1,0 +1,512 @@
+# ISA op catalog — machine-readable AcceptedLayouts
+# Layer 1 definition. Consumed later by cost_model / layout solver.
+# Human doc: isa_op_catalog.md
+#
+# group_rule expressions use C=group cols, T=element type.
+# Layout IDs match layout_types.md.
+
+version: 1
+target: Ascend950PR_9599
+revision: definition-first-2026-08-10
+# Morph-facing AcceptedLayouts. Full MI dtype×layout: mi_op_constraints.yaml
+role: morph_subset
+full_mi_constraints: mi_op_constraints.yaml
+
+constants:
+  vlane_bytes: 32
+  vreg_bytes: 256
+  vlane_count_per_vreg: 8
+  group_rule_32b: "C * sizeof(T) % 32 == 0"
+
+mutual_exclusion_ldst:
+  - dist_mode
+  - group
+  - block_stride
+
+layouts:
+  - contiguous
+  - interleave
+  - deinterleave
+  - pack
+  - unpack
+  - compact
+  - expand
+  - vlane_32B
+  - part
+  - parity
+  - index
+  - nz
+  - vl_pack
+  - mem_contiguous
+  - mem_pad
+  - mem_stride
+  - mem_block_stride
+  - mem_nz
+
+ops:
+  # --- fused LD/ST ---
+  - id: vload_continuous
+    class: ldst
+    logical: [vload]
+    accepts: [mem_contiguous, mem_pad]
+    produces: [contiguous]
+    lowers_to: [vlds.NORM]
+    illegal: []
+    attrs: {dist_mode: continuous}
+
+  - id: vstore_continuous
+    class: ldst
+    logical: [vstore]
+    accepts: [contiguous]
+    produces: [mem_contiguous]
+    lowers_to: [vsts.NORM]
+    illegal: []
+    attrs: {dist_mode: continuous}
+
+  - id: vload_dintlv
+    class: ldst_fused
+    logical: [vload]
+    accepts: [mem_contiguous, mem_stride]
+    produces: [deinterleave]
+    lowers_to: [vlds.DINTLV_B8, vlds.DINTLV_B16, vlds.DINTLV_B32]
+    illegal: [with_group, with_block_stride]
+    attrs: {dist_mode: dintlv}
+
+  - id: vstore_intlv
+    class: ldst_fused
+    logical: [vstore]
+    accepts: [deinterleave, contiguous]
+    produces: [mem_contiguous]
+    lowers_to: [vsts.INTLV_B8, vsts.INTLV_B16, vsts.INTLV_B32]
+    illegal: [with_group, with_block_stride]
+    attrs: {dist_mode: intlv}
+
+  - id: vload_unpack
+    class: ldst_fused
+    logical: [vload]
+    accepts: [mem_contiguous]
+    produces: [unpack, contiguous]
+    lowers_to: [vlds.UNPK_B8, vlds.UNPK_B16, vlds.UNPK_B32]
+    illegal: [with_group, with_block_stride]
+    attrs: {dist_mode: unpack}
+
+  - id: vstore_pack
+    class: ldst_fused
+    logical: [vstore]
+    accepts: [contiguous, pack]
+    produces: [mem_contiguous]
+    lowers_to: [vsts.PK, vsts.PK4_B32]
+    illegal: [with_group, with_block_stride]
+    attrs: {dist_mode: pack}
+
+  - id: vload_brc
+    class: ldst_fused
+    logical: [vload]
+    accepts: [mem_contiguous]
+    produces: [expand]
+    lowers_to: [vlds.BRC_B8, vlds.BRC_B16, vlds.BRC_B32]
+    illegal: [with_group, with_block_stride]
+    attrs: {dist_mode: brc}
+    notes: scalar broadcast load
+
+  - id: vload_brc_blk
+    class: ldst_fused
+    logical: [vload]
+    accepts: [mem_contiguous, mem_pad]
+    produces: [expand]
+    requires_src_layout: [compact]
+    lowers_to: [vlds.BRC_BLK]
+    illegal: [with_group, with_block_stride]
+    attrs: {dist_mode: brc_blk}
+    notes: group/block broadcast reload after compact store
+
+  - id: vload_e2b
+    class: ldst_fused
+    logical: [vload]
+    accepts: [mem_contiguous, mem_pad]
+    produces: [expand]
+    requires_src_layout: [compact]
+    lowers_to: [vlds.E2B]
+    illegal: [with_group, with_block_stride]
+    notes: expand-on-load twin of compact store; MaterializeBoundary load_view
+
+  - id: vload_group_slot
+    class: ldst_group
+    logical: [vload]
+    accepts: [mem_stride]
+    produces: [compact]
+    lowers_to: [vlds.group_slot]
+    illegal: [with_dist_mode, with_block_stride]
+    attrs: {group: required, result_L_eq_C: true}
+    group_values: [1, 2, 4, 8]
+
+  - id: vload_group_full
+    class: ldst_group
+    logical: [vload]
+    accepts: [mem_stride]
+    produces: [contiguous]
+    lowers_to: [vlds.group_strided]
+    illegal: [with_dist_mode, with_block_stride]
+    attrs: {group: required, result_L_gt_C: true}
+
+  - id: vstore_group
+    class: ldst_group
+    logical: [vstore]
+    accepts: [compact, contiguous]
+    produces: [mem_stride]
+    lowers_to: [vsts.group]
+    illegal: [with_dist_mode, with_block_stride]
+    attrs: {group: required}
+
+  - id: vload_block_stride
+    class: ldst_block
+    logical: [vload]
+    accepts: [mem_block_stride]
+    produces: [contiguous]
+    lowers_to: [vlds.block_stride]
+    illegal: [with_dist_mode, with_group]
+    notes: 32B block scattered load
+
+  - id: vstore_block_stride
+    class: ldst_block
+    logical: [vstore]
+    accepts: [contiguous]
+    produces: [mem_block_stride]
+    lowers_to: [vsts.block_stride]
+    illegal: [with_dist_mode, with_group]
+
+  - id: vsstb
+    class: ldst_block
+    logical: [vsstb]
+    accepts: [contiguous]
+    produces: [mem_nz, mem_block_stride]
+    lowers_to: [vsstb]
+    illegal: [with_dist_mode, with_group]
+    notes: zero-repeat block/NZ store; FA NZ epilogue (R8)
+
+  - id: vload_vldsx2
+    class: ldst_paired
+    logical: [vldsx2]
+    accepts: [mem_contiguous, mem_stride]
+    produces: [deinterleave]
+    lowers_to: [vldsx2]
+    illegal: [with_group, with_block_stride]
+    notes: paired DINTLV transport (P-INT-04)
+
+  - id: vstore_vstsx2
+    class: ldst_paired
+    logical: [vstsx2]
+    accepts: [deinterleave, contiguous]
+    produces: [mem_contiguous]
+    lowers_to: [vstsx2]
+    illegal: [with_group, with_block_stride]
+    notes: paired INTLV transport (P-INT-04)
+
+  # --- eltwise ---
+  - id: eltwise_binop
+    class: compute
+    logical: [vadd, vmul, vsub, vmax, vmin, vand, vor]
+    accepts: [contiguous, expand]
+    accepts_rule: same_layout_or_broadcast_compatible
+    lowers_to: [pipe_v_eltwise]
+    illegal: [mismatched_packing_without_unify]
+
+  # --- reduce ---
+  - id: vcadd
+    class: reduce
+    logical: [vcadd]
+    accepts: [contiguous]
+    produces: [compact]
+    lowers_to: [vcadd]
+    illegal: []
+    attrs: {group: optional}
+
+  - id: vcmax
+    class: reduce
+    logical: [vcmax]
+    accepts: [contiguous]
+    produces: [compact]
+    lowers_to: [vcmax]
+    illegal: []
+    attrs: {group: optional}
+
+  - id: vcmin
+    class: reduce
+    logical: [vcmin]
+    accepts: [contiguous]
+    produces: [compact]
+    lowers_to: [vcmin]
+    illegal: []
+    attrs: {group: optional}
+
+  - id: vcgadd
+    class: reduce_vlane
+    logical: [vcgadd]
+    accepts: [vlane_32B]
+    produces: [compact]
+    lowers_to: [vcgadd]
+    group_rule: "C * sizeof(T) % 32 == 0"
+    illegal: [contiguous_unaligned_G, mid_vlane_tail, unaligned_group]
+
+  - id: vcgmax
+    class: reduce_vlane
+    logical: [vcgmax]
+    accepts: [vlane_32B]
+    produces: [compact]
+    lowers_to: [vcgmax]
+    group_rule: "C * sizeof(T) % 32 == 0"
+    illegal: [contiguous_unaligned_G, mid_vlane_tail, unaligned_group]
+
+  - id: vcgmin
+    class: reduce_vlane
+    logical: [vcgmin]
+    accepts: [vlane_32B]
+    produces: [compact]
+    lowers_to: [vcgmin]
+    group_rule: "C * sizeof(T) % 32 == 0"
+    illegal: [contiguous_unaligned_G, mid_vlane_tail, unaligned_group]
+
+  # --- broadcast ---
+  - id: vdup
+    class: broadcast
+    logical: [vdup, vbrc_ungrouped]
+    accepts: [scalar, compact]
+    produces: [expand, contiguous]
+    lowers_to: [vdup]
+    illegal: []
+    notes: prefer over UB BRC for single scalar
+
+  - id: vbrc_grouped
+    class: broadcast_grouped
+    logical: [vbrc]
+    accepts: [compact]
+    produces: [expand]
+    lowers_to: [vlds.BRC_BLK, vselr, masked_recompute]
+    lowers_choice: cost_model
+    illegal: [fused_vcg_bcast_across_recip_encode]
+    attrs: {group: required}
+    notes: no single native MI op for grouped broadcast
+
+  - id: vselr
+    class: rearrange
+    logical: [vselr]
+    accepts: [contiguous, expand]
+    produces: [contiguous, expand]
+    lowers_to: [vselr]
+    illegal: []
+    notes: legalize gaps on some TileLang/PTOAS stacks
+
+  - id: vsel
+    class: select
+    logical: [vsel]
+    accepts: [contiguous, expand]
+    produces: [contiguous, expand]
+    lowers_to: [vsel]
+    illegal: []
+    notes: masked select; P-RED-01
+
+  - id: vdupv
+    class: broadcast
+    logical: [vdupv]
+    accepts: [scalar, compact]
+    produces: [expand, contiguous]
+    lowers_to: [vdupv, vdup]
+    illegal: []
+    notes: synonym/family of vdup; Q-CI-PT-01
+
+  # --- rearrange ---
+  - id: vintlv
+    class: rearrange
+    logical: [vintlv]
+    accepts: [contiguous]
+    produces: [interleave]
+    lowers_to: [vintlv]
+    illegal: []
+
+  - id: vdintlv
+    class: rearrange
+    logical: [vdintlv]
+    accepts: [contiguous, interleave]
+    produces: [deinterleave]
+    lowers_to: [vdintlv]
+    illegal: []
+
+  # --- convert / PART / width ---
+  - id: vcvt
+    class: convert
+    logical: [vcvt]
+    accepts: [contiguous, pack, unpack, deinterleave, part, parity]
+    produces: [contiguous, pack, unpack, part, parity]
+    lowers_to: [vcvt]
+    illegal: []
+    notes: PART/parity maps on width change (R6)
+
+  - id: unpk4
+    class: convert_width
+    logical: [UNPK4]
+    accepts: [pack, contiguous]
+    produces: [unpack, contiguous]
+    lowers_to: [vlds.UNPK4, UNPK4]
+    illegal: []
+    notes: radix-4 unpack; Q-CI-CAST / R6
+
+  - id: pk4
+    class: convert_width
+    logical: [PK4, PK4_B32]
+    accepts: [contiguous, unpack]
+    produces: [pack]
+    lowers_to: [vsts.PK4_B32, PK4]
+    illegal: []
+    notes: radix-4 pack store; Q-CI-PT-01 / P-PACK-02
+
+  - id: pack_higher
+    class: convert_width
+    logical: [PackHigher]
+    accepts: [contiguous]
+    produces: [pack]
+    lowers_to: [PackHigher]
+    illegal: []
+    notes: P-PACK-03
+
+  - id: pack_lower
+    class: convert_width
+    logical: [PackLower]
+    accepts: [contiguous]
+    produces: [pack]
+    lowers_to: [PackLower]
+    illegal: []
+    notes: asymmetry control vs PackHigher
+
+  # --- gather / scatter (R7) ---
+  - id: vgather
+    class: gather
+    logical: [vgather, vgather2]
+    accepts: [mem_contiguous, mem_stride, index]
+    produces: [contiguous]
+    lowers_to: [vgather, vgather2]
+    illegal: []
+    notes: P-GATH-01..03
+
+  - id: vgatherb
+    class: gather
+    logical: [vgatherb]
+    accepts: [mem_block_stride, index]
+    produces: [contiguous]
+    lowers_to: [vgatherb]
+    illegal: []
+    notes: block gather variant
+
+  - id: vscatter
+    class: scatter
+    logical: [vscatter]
+    accepts: [contiguous, index]
+    produces: [mem_contiguous, mem_stride]
+    lowers_to: [vscatter]
+    illegal: []
+
+  - id: vci
+    class: index
+    logical: [vci]
+    accepts: [scalar]
+    produces: [index]
+    lowers_to: [vci]
+    illegal: []
+
+  # --- MoE / histogram ---
+  - id: vdhist
+    class: histogram
+    logical: [vdhist]
+    accepts: [contiguous, index]
+    produces: [contiguous]
+    lowers_to: [vdhist]
+    illegal: []
+    notes: TK-MOE-03; not Compact↔Expand
+
+  # --- proposed HW (B2; not current ISA) ---
+  - id: vgroup_bcast_proposed
+    class: proposed_hw
+    logical: [vgroup_bcast]
+    accepts: [compact]
+    produces: [expand]
+    lowers_to: []
+    status: proposed
+    illegal: []
+    notes: Expand without MaterializeBoundary
+
+  - id: vcg_bcast_proposed
+    class: proposed_hw
+    logical: [vcgadd_bcast, vcgmax_bcast]
+    accepts: [vlane_32B]
+    produces: [expand]
+    lowers_to: []
+    status: proposed
+    illegal: [fused_across_recip_encode]
+    notes: often illegal on quant reciprocal path
+
+morphs:
+  - id: KeepLive
+    isa_ops: []
+    status: defined
+  - id: Compact
+    isa_ops: [vstore_group, vcmax, vcgmax]
+    status: defined
+  - id: Expand_e2b
+    isa_ops: [vload_e2b]
+    status: defined
+  - id: Expand_brc
+    isa_ops: [vload_brc_blk, vload_brc]
+    status: defined
+  - id: Expand_vbrc
+    isa_ops: [vdup, vbrc_grouped]
+    status: defined
+  - id: Expand_vselr
+    isa_ops: [vselr]
+    status: partial_legalize
+  - id: Expand_masked_recompute
+    isa_ops: []
+    status: missing_lowering
+  - id: Deintlv
+    isa_ops: [vload_dintlv, vdintlv, vload_vldsx2]
+    status: defined
+  - id: Intlv
+    isa_ops: [vstore_intlv, vintlv, vstore_vstsx2]
+    status: defined
+  - id: Pack
+    isa_ops: [vstore_pack, pk4, pack_higher, pack_lower]
+    status: defined
+  - id: Unpack
+    isa_ops: [vload_unpack, unpk4]
+    status: defined
+  - id: MaterializeBoundary
+    isa_ops: [vstore_continuous, vstore_group, vload_brc_blk, vload_e2b]
+    status: defined
+  - id: StageSplit
+    isa_ops: []
+    status: missing_compiler
+  - id: ToVLane
+    isa_ops: [vcgadd, vcgmax, vcgmin]
+    status: defined
+    requires: group_rule_32b
+  - id: PartConvert
+    isa_ops: [vcvt, unpk4, pk4]
+    status: defined
+  - id: Gather
+    isa_ops: [vgather, vgatherb, vselr]
+    status: defined
+  - id: Scatter
+    isa_ops: [vscatter]
+    status: defined
+  - id: ToNZ
+    isa_ops: [vsstb, vstore_block_stride]
+    status: defined
+  - id: FromNZ
+    isa_ops: [vload_block_stride]
+    status: defined
+  - id: VlPack
+    isa_ops: []
+    status: schedule
+    notes: MoE g=1/2 packing; not Compact↔Expand
+  - id: HostTile
+    isa_ops: []
+    status: control_only
+    notes: P-BRC-03; never count as device morph win

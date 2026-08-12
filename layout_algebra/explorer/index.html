@@ -1,0 +1,1712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>VF Layout Algebra Explorer</title>
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --line:#2a303c; --text:#e6e8ee; --muted:#9aa3b2; --accent:#6ea8fe; --ok:#3ecf8e; --warn:#e6b35a; --bad:#e06c75; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 ui-sans-serif, system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:18px 22px 10px; border-bottom:1px solid var(--line); }
+  h1 { margin:0 0 4px; font-size:20px; font-weight:600; }
+  .sub { color:var(--muted); max-width:80ch; margin:0; }
+  main { padding:14px 22px 40px; display:flex; flex-direction:column; gap:14px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:end; }
+  label { display:flex; flex-direction:column; gap:4px; color:var(--muted); font-size:12px; }
+  label.grow { flex:1; min-width:220px; }
+  select, input, textarea, button {
+    background:var(--panel); color:var(--text); border:1px solid var(--line);
+    border-radius:6px; padding:8px 10px; font:inherit;
+  }
+  textarea { width:100%; min-height:140px; font:12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  button { cursor:pointer; background:#243044; border-color:#3a4a63; }
+  button.primary { background:#2a4a7a; border-color:var(--accent); }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .lined {
+    display:grid; grid-template-columns:48px 1fr; border:1px solid var(--line);
+    border-radius:6px; overflow:hidden; background:#12151c; min-height:300px;
+  }
+  .lined .gutter {
+    margin:0; padding:8px 6px; text-align:right; color:#5c6575; background:#0c0e13;
+    border-right:1px solid var(--line); overflow:hidden; user-select:none;
+    font:12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; white-space:pre;
+  }
+  .lined textarea {
+    border:0; border-radius:0; resize:vertical; min-height:300px; outline:none;
+    background:#12151c; padding:8px 10px; line-height:1.4;
+  }
+  .lined.sm, .lined.sm textarea { min-height:230px; }
+  .legend { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0; font-size:11px; color:var(--muted); }
+  .legend b { color:var(--text); font-weight:600; }
+  .kind { display:inline-block; border-radius:4px; padding:1px 6px; font-size:10px; border:1px solid var(--line); }
+  .kind.obligation { color:#9ec1ff; border-color:#3a5080; }
+  .kind.transform { color:#3ecf8e; border-color:#2a5a40; }
+  .kind.policy { color:#e6b35a; border-color:#5a4a20; }
+  .kind.other { color:var(--muted); }
+  .anchor-row { cursor:pointer; }
+  .anchor-row:hover { background:#1c2433; }
+  .stats { display:flex; gap:10px; flex-wrap:wrap; }
+  .stat { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px 12px; min-width:84px; }
+  .stat b { display:block; font-size:18px; }
+  .stat span { color:var(--muted); font-size:11px; }
+  .pills { display:flex; gap:6px; flex-wrap:wrap; }
+  .pill { border:1px solid var(--line); border-radius:999px; padding:2px 10px; font-size:12px; color:var(--muted); }
+  .pill.ok { color:var(--ok); border-color:#2a5a40; }
+  .pill.warn { color:var(--warn); border-color:#5a4a20; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+  .pipeline4 { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:12px; align-items:stretch; }
+  @media (max-width:1000px){ .grid2,.grid3{ grid-template-columns:1fr; } }
+  @media (max-width:1500px){ .pipeline4{ grid-template-columns:1fr 1fr; } }
+  @media (max-width:900px){ .pipeline4{ grid-template-columns:1fr; } }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .card h2 { margin:0; padding:10px 12px; font-size:13px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:8px; align-items:center; }
+  .card .body { padding:12px; }
+  pre { margin:0; white-space:pre-wrap; word-break:break-word; font:12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th,td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:500; }
+  tr.sel { background:#1c2433; }
+  .ok td:nth-child(3){ color:var(--ok); }
+  .warn td:nth-child(3){ color:var(--warn); }
+  .bad td:nth-child(3){ color:var(--bad); }
+  .space { border:1px solid var(--line); border-radius:8px; padding:10px 12px; color:var(--muted); }
+  .err { color:var(--bad); font-size:12px; }
+  .warnmsg { color:var(--warn); font-size:12px; }
+  .note { color:var(--muted); font-size:12px; }
+  .job { font-size:12px; color:var(--muted); }
+  .trace-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px; }
+  @media (max-width:1100px){ .trace-grid { grid-template-columns:1fr; } }
+  .trace-pane { border:1px solid var(--line); border-radius:6px; overflow:hidden; background:#0d1219; }
+  .trace-pane .ph { padding:6px 10px; font-size:11px; color:var(--muted); border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:8px; }
+  .code-scroll { max-height:420px; overflow:auto; font:12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .cline { display:grid; grid-template-columns:44px 1fr; gap:8px; padding:0 8px; white-space:pre-wrap; word-break:break-word; border-left:3px solid transparent; }
+  .cline .ln { color:#5a6578; text-align:right; user-select:none; }
+  .cline.linkable { cursor:pointer; }
+  .cline.linkable:hover { background:#161e2b; }
+  .cline.hl { background:#243048; border-left-color:#6ea8fe; }
+  .cline.hl-peer { background:#1a3228; border-left-color:#3ecf8e; }
+  .cline.orphan { opacity:0.72; }
+  .trace-table { max-height:180px; overflow:auto; margin-top:8px; }
+  .trace-table tr.active { background:#1c2433; }
+  .trace-table tr.clickable { cursor:pointer; }
+  .trace-table tr.clickable:hover { background:#161e2b; }
+</style>
+</head>
+<body>
+<header>
+  <h1>VF Layout Algebra Explorer</h1>
+  <p class="sub">
+    Edit <b>PTO DSL Python</b> first. The explorer compiles it to unified
+    <code>pto.vmi</code>, binds layout algebra to those generated ops, then shows
+    assigned VMI/VPTO evidence. Click a provenance row to jump back to DSL or VMI.
+  </p>
+</header>
+<main>
+  <div class="row">
+    <label class="grow">Benchmark template (optional seed)
+      <select id="bench"></select>
+    </label>
+    <label>m<input id="m" type="number" value="8" style="width:72px"/></label>
+    <label>n<input id="n" type="number" value="256" style="width:88px"/></label>
+    <label>G<input id="G" type="number" value="8" style="width:72px"/></label>
+    <label>dtype<input id="dtype" value="bf16" style="width:88px"/></label>
+    <button class="primary" id="btnAnalyze">Analyze VMI</button>
+    <button id="btnCompileCand">Compile all candidates</button>
+    <button id="btnBatch">CA A/B/C</button>
+    <label style="flex-direction:row;align-items:center;gap:6px;color:var(--text)">
+      <input type="checkbox" id="opsim"/> re-run opsim
+    </label>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="nPaths">0</b><span>paths</span></div>
+    <div class="stat"><b id="bestId">—</b><span>cost best</span></div>
+    <div class="stat"><b id="provenN">—</b><span>CA proven</span></div>
+    <div class="stat"><b id="gVal">—</b><span>G</span></div>
+    <div class="stat"><b id="health">…</b><span>api</span></div>
+  </div>
+  <div class="pills" id="pills"></div>
+  <div class="space"><strong>Layout space:</strong> <span id="space"></span></div>
+
+  <div class="pipeline4">
+    <div class="card">
+      <h2>1 · PTO DSL source <span class="pill ok">editable root</span></h2>
+      <div class="body">
+        <div class="note">Safe PTODSL Python subset. Add <code># @layout-site name</code> before important operations to keep stable provenance.</div>
+        <div class="lined" id="dslEditor" style="margin-top:8px">
+          <pre class="gutter" id="dslGutter">1</pre>
+          <textarea id="dsl" spellcheck="false"></textarea>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button id="btnCompileDsl" class="primary">Compile DSL → VMI</button>
+          <span class="note" id="dslStatus">waiting</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>2 · Generated unified VMI <span class="pill">derived · read-only</span></h2>
+      <div class="body">
+        <div class="note">Compiler output from column 1. Layout paths are inferred from this IR, never from source regex alone.</div>
+        <div class="lined" id="vmiEditor" style="margin-top:8px">
+          <pre class="gutter" id="vmiGutter">1</pre>
+          <textarea id="vmi" spellcheck="false" readonly></textarea>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button id="btnEmit" class="primary">Emit VPTO now</button>
+          <span class="note" id="emitStatus">waiting</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>3 · Layout algebra <span class="pill">semantic · VMI-bound</span></h2>
+      <div class="body">
+        <label>Seed algebra from inferred path
+          <select id="algebraPath"></select>
+        </label>
+        <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap" id="dslExamples">
+          <span class="note">Insert DSL example:</span>
+        </div>
+        <div class="legend">
+          <span><span class="kind obligation">obligation</span> Compact/Pack — must exist in VMI</span>
+          <span><span class="kind transform">transform</span> Expand/Materialize/KeepLive/Split/StageSplit — apply rewrites</span>
+        </div>
+        <div class="note" style="margin:8px 0 6px"><b>Residency override</b> (authoritative escape hatch)</div>
+        <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center" id="residencyPanel">
+          <label>Policy
+            <select id="residencyKind">
+              <option value="keeplive">KeepLive</option>
+              <option value="materialize">Materialize</option>
+              <option value="split">Split</option>
+            </select>
+          </label>
+          <label>Scope
+            <select id="residencyScope">
+              <option value="vf">vf</option>
+              <option value="inner">inner</option>
+              <option value="outer">outer</option>
+              <option value="stage">stage</option>
+            </select>
+          </label>
+          <label>Split axis <input id="splitAxis" value="i_mhc" style="width:72px"></label>
+          <label>B <input id="splitFactor" type="number" value="2" min="1" style="width:56px"></label>
+          <button type="button" id="btnApplyResidency">Insert residency morphs</button>
+        </div>
+        <pre class="note" id="dslCheatsheet" style="margin:0 0 8px;padding:8px;border:1px solid var(--line);border-radius:6px;background:#0c0e13;max-height:110px;overflow:auto">// algebra DSL (editable below)
+// layout.algebra @Pattern path=name {
+//   input logical_vmi
+//   Compact(G)                 // obligation — group-reduce / compact carrier
+//   MaterializeBoundary@vf     // transform — ST→LD split (scope: vf|inner|outer|stage)
+//   Expand(G, mode)            // transform — mode ∈ vselr|vbrc|e2b|brc
+//   KeepLive                   // transform — keep live / hoist spill
+//   Split(i_mhc,B)@outer       // transform — factor axis + materialize@outer
+//   StageSplit                 // transform — cut vecscope (≈ Materialize@stage)
+//   Pack(PK4)                  // obligation — narrow store packing
+// }</pre>
+        <div class="lined sm" id="algebraEditor">
+          <pre class="gutter" id="algebraGutter">1</pre>
+          <textarea id="algebra" spellcheck="false"></textarea>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button id="btnValidateAlgebra" class="primary">Validate + PTOAS VPTO</button>
+          <button id="btnCorrelate">Refresh anchors</button>
+          <button id="btnExactCa">Exact CA e2e</button>
+          <span id="algebraStatus" class="note">not checked</span>
+        </div>
+        <div id="algebraDiagnostics" style="margin-top:8px"></div>
+        <div class="note" style="margin-top:10px"><b>Morph → VMI anchors</b> (click row to jump)</div>
+        <div id="anchorBox" style="margin-top:6px;max-height:200px;overflow:auto">
+          <span class="note">seed a path or click Refresh anchors</span>
+        </div>
+        <div class="note" style="margin-top:10px"><b>Expand modes valid for this G / VMI</b></div>
+        <div id="modeBox" style="margin-top:6px;max-height:160px;overflow:auto">
+          <span class="note">appears with anchors</span>
+        </div>
+        <div class="note" style="margin-top:8px" id="exactCaStatus">Exact CA: idle</div>
+        <pre id="exactCaResult" style="margin-top:6px;max-height:140px;overflow:auto">// Exact CA e2e compiles override fatobj + camodel for the algebra above</pre>
+      </div>
+    </div>
+    <div class="card">
+      <h2>4 · Assigned VMI / VPTO <span class="pill ok">compiler evidence</span></h2>
+      <div class="body" style="max-height:560px;overflow:auto">
+        <div class="note" id="passStrip">pass strip: layout.algebra → layout_plan → apply → assign → vpto</div>
+        <div class="row" style="margin-top:8px">
+          <button id="btnDualPath" class="primary">Compare legacy vs auto</button>
+          <span class="note" id="dualStatus">waiting</span>
+        </div>
+        <div class="note" style="margin-top:10px">Original PTOAS (legacy lane)</div>
+        <pre id="currentVpto" style="margin-top:6px">// emitting on template load…</pre>
+        <div class="note" style="margin-top:12px">Layout-plan PTOAS (auto / override)</div>
+        <pre id="planVpto" style="margin-top:6px">// click Compare legacy vs auto, or Validate + PTOAS VPTO</pre>
+        <div class="note" style="margin-top:12px">Selected layout plan</div>
+        <pre id="planText" style="margin-top:6px">// plan dump appears after auto/override compile</pre>
+        <div class="note" style="margin-top:12px">Assigned VMI ↔ expanded VPTO <span class="pill warn">1:n heuristic</span>
+          <span class="note" id="traceSummary"> · click a linked line or row to highlight</span>
+        </div>
+        <div id="vmiVptoTraceBox" class="trace-grid">
+          <div class="trace-pane">
+            <div class="ph"><span>Assigned VMI</span><span id="assignedVmiMeta">—</span></div>
+            <div class="code-scroll" id="assignedVmiPane"><div class="note" style="padding:8px">// assigned VMI after plan apply + layout assignment</div></div>
+          </div>
+          <div class="trace-pane">
+            <div class="ph"><span>Expanded VPTO</span><span id="algebraVptoMeta">—</span></div>
+            <div class="code-scroll" id="algebraVptoPane"><div class="note" style="padding:8px">// click Validate + PTOAS VPTO</div></div>
+          </div>
+        </div>
+        <div class="trace-table" id="traceLinkTable"><span class="note">trace links appear after compile</span></div>
+        <!-- keep hidden plain dumps for copy/debug -->
+        <pre id="assignedVmi" style="display:none"></pre>
+        <pre id="algebraVpto" style="display:none"></pre>
+        <div class="note" style="margin-top:12px">Morph intent fragment (reference only · not CA)</div>
+        <pre id="algebraMi" style="margin-top:6px">// validate the algebra IR</pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Auto layout inference <span class="note" style="font-weight:400">· Legal witnesses → TargetCaps argmin</span></h2>
+    <div class="body">
+      <div class="row" style="margin-bottom:8px;gap:8px;align-items:center">
+        <button id="btnAutoInfer" class="primary">Run auto infer</button>
+        <button id="btnApplyAutoChampion">Seed algebra from champion</button>
+        <span class="note" id="autoInferStatus">idle</span>
+      </div>
+      <div class="note" id="autoChampionBox">champion: —</div>
+      <div style="margin-top:8px;max-height:240px;overflow:auto">
+        <table>
+          <thead><tr><th></th><th>Witness</th><th>Residency</th><th>Morphs</th><th>Status</th><th>Score</th><th>Detail</th></tr></thead>
+          <tbody id="autoInferBody"><tr><td colspan="7" class="note">runs with Analyze / Run auto infer</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Inferred Legal transform space <span class="note" style="font-weight:400">· from VMI + rules, not hardcoded cases</span></h2>
+    <div class="body" style="max-height:320px;overflow:auto">
+      <table>
+        <thead><tr><th>Path</th><th>Morphs</th><th>Status</th><th>Cost</th><th>CA proof</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>CA proof summary</h2>
+    <div class="body" id="proofBox"><span class="note">loads with analyze…</span></div>
+  </div>
+
+  <h2 style="margin:4px 0 0;font-size:15px;">1 → many three-way compare</h2>
+  <p class="note">Default: A = ptoas_current · B = cost_model_best · C = champion. Each slot shows <b>declared algebra</b>, <b>intent sketch</b>, <b>full compiler VPTO</b>, and <b>CA metrics</b>. Use <b>VPTO</b> to force a full dump; <b>Exact CA e2e</b> (above) runs camodel on the custom algebra fatobj.</p>
+  <div class="row" id="slotPickers"></div>
+  <div id="validateBox"></div>
+  <div class="grid3" id="compare"></div>
+  <div class="job" id="jobBox"></div>
+</main>
+<script>
+const state = {
+  analysis: null, slots: ['','',''], jobs: {}, currentEmit: null,
+  algebraResult: null, pathEmits: {}, correlation: null,
+  vmiVptoTrace: null, selectedTraceId: null,
+  dslProvenance: null, dslCompile: null, autoInfer: null
+};
+
+const DSL_EXAMPLES = [
+  {
+    id: 'keeplive_vbrc',
+    label: 'KeepLive + vbrc',
+    text: `// Expand via register vdup (no UB reload)
+layout.algebra @Q-VMI-01 path=example_keeplive_vbrc {
+  input logical_vmi
+  Compact(8)
+  Expand(8,vbrc)
+  KeepLive
+  Pack(PK4)
+}`,
+  },
+  {
+    id: 'keeplive_vselr',
+    label: 'KeepLive + vselr',
+    text: `// Expand via packed-group vselr
+layout.algebra @Q-VMI-01 path=example_keeplive_vselr {
+  input logical_vmi
+  Compact(8)
+  Expand(8,vselr)
+  KeepLive
+  Pack(PK4)
+}`,
+  },
+  {
+    id: 'materialize_e2b',
+    label: 'Materialize + e2b',
+    text: `// ST compact → LD expand (E2B). Needs grouped vstore + vbrc pair.
+layout.algebra @Q-VMI-01 path=example_materialize_e2b {
+  input logical_vmi
+  Compact(8)
+  MaterializeBoundary@vf
+  Expand(8,e2b)
+  Pack(PK4)
+}`,
+  },
+  {
+    id: 'stage_split_e2b',
+    label: 'StageSplit + e2b',
+    text: `// Cut vecscope after compact store; expand reload in VF1
+layout.algebra @Q-VMI-01 path=example_stage_split {
+  input logical_vmi
+  Compact(8)
+  StageSplit
+  MaterializeBoundary@stage
+  Expand(8,e2b)
+  Pack(PK4)
+}`,
+  },
+  {
+    id: 'mhc_keeplive',
+    label: 'MHC KeepLive',
+    text: `// Hoist mix-acc spill out of chunk loop (TK-MHC-RED-01)
+layout.algebra @TK-MHC-RED-01 path=example_keeplive {
+  input logical_vmi
+  KeepLive
+}`,
+  },
+  {
+    id: 'mhc_split_outer',
+    label: 'MHC Split@outer',
+    text: `// Factor i_mhc by B; materialize once per outer tile
+layout.algebra @TK-MHC-RED-01 path=example_split_outer {
+  input logical_vmi
+  Split(i_mhc,2)@outer
+}`,
+  },
+  {
+    id: 'minimal',
+    label: 'Minimal skeleton',
+    text: `layout.algebra @custom path=edit_me {
+  input logical_vmi
+  Compact(8)
+  Expand(8,vbrc)
+}`,
+  },
+];
+
+function applyResidencyToAlgebra() {
+  const kind = document.getElementById('residencyKind').value;
+  const scope = document.getElementById('residencyScope').value;
+  const axis = document.getElementById('splitAxis').value.trim() || 'i_mhc';
+  const B = parseInt(document.getElementById('splitFactor').value, 10) || 2;
+  let morph;
+  if (kind === 'keeplive') morph = 'KeepLive';
+  else if (kind === 'split') morph = `Split(${axis},${B})@${scope || 'outer'}`;
+  else if (scope === 'stage') morph = `StageSplit\n  MaterializeBoundary@stage`;
+  else morph = `MaterializeBoundary@${scope || 'vf'}`;
+
+  const ta = document.getElementById('algebra');
+  let text = ta.value;
+  // Strip prior residency morphs, then insert after input line.
+  text = text.replace(/^\s*(KeepLive|StageSplit|MaterializeBoundary(?:@\w+)?|Split\([^)]*\)(?:@\w+)?)\s*$/gm, '');
+  if (/input\s+logical_vmi/.test(text)) {
+    text = text.replace(/(input\s+logical_vmi\s*\n)/, `$1  ${morph}\n`);
+  } else {
+    text = `layout.algebra @custom path=residency {\n  input logical_vmi\n  ${morph}\n}`;
+  }
+  ta.value = text;
+  syncGutter(ta, document.getElementById('algebraGutter'));
+  document.getElementById('algebraStatus').textContent = `residency: ${kind}`;
+}
+
+function renderDslExampleButtons() {
+  const host = document.getElementById('dslExamples');
+  if (!host) return;
+  const note = host.querySelector('.note');
+  host.innerHTML = '';
+  if (note) host.appendChild(note);
+  else {
+    const span = document.createElement('span');
+    span.className = 'note';
+    span.textContent = 'Insert DSL example:';
+    host.appendChild(span);
+  }
+  DSL_EXAMPLES.forEach(ex => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = ex.label;
+    btn.title = ex.id;
+    btn.onclick = () => {
+      document.getElementById('algebra').value = ex.text;
+      syncGutter(document.getElementById('algebra'), document.getElementById('algebraGutter'));
+      document.getElementById('algebraStatus').textContent = `example: ${ex.id}`;
+      document.getElementById('algebraStatus').className = 'note';
+      refreshAnchors();
+    };
+    host.appendChild(btn);
+  });
+}
+
+function syncGutter(ta, gutter) {
+  const n = Math.max(1, (ta.value.match(/\n/g) || []).length + 1);
+  let html = '';
+  for (let i = 1; i <= n; i++) html += i + (i === n ? '' : '\n');
+  gutter.textContent = html;
+  gutter.scrollTop = ta.scrollTop;
+}
+
+function wireLinedEditor(taId, gutterId) {
+  const ta = document.getElementById(taId);
+  const gutter = document.getElementById(gutterId);
+  const sync = () => syncGutter(ta, gutter);
+  ta.addEventListener('input', sync);
+  ta.addEventListener('scroll', () => { gutter.scrollTop = ta.scrollTop; });
+  sync();
+  return sync;
+}
+
+function jumpToVmiLine(line) {
+  const ta = document.getElementById('vmi');
+  if (!line || line < 1) return;
+  const lines = ta.value.split('\n');
+  let start = 0;
+  for (let i = 0; i < line - 1 && i < lines.length; i++) start += lines[i].length + 1;
+  const end = start + (lines[line - 1] || '').length;
+  ta.focus();
+  ta.setSelectionRange(start, end);
+  // Approximate scroll: line-height ~16.8px (12px * 1.4)
+  ta.scrollTop = Math.max(0, (line - 4) * 16.8);
+  document.getElementById('vmiGutter').scrollTop = ta.scrollTop;
+}
+
+function jumpToDslLine(line) {
+  const ta = document.getElementById('dsl');
+  if (!line || line < 1) return;
+  const lines = ta.value.split('\n');
+  let start = 0;
+  for (let i = 0; i < line - 1 && i < lines.length; i++) start += lines[i].length + 1;
+  const end = start + (lines[line - 1] || '').length;
+  ta.focus();
+  ta.setSelectionRange(start, end);
+  ta.scrollTop = Math.max(0, (line - 4) * 16.8);
+  document.getElementById('dslGutter').scrollTop = ta.scrollTop;
+}
+
+function escHtml(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function linkedAssignedLines(trace) {
+  const set = new Set();
+  (trace?.links || []).forEach(l => { if (l.n) set.add(l.assigned_line); });
+  return set;
+}
+
+function linkedVptoLines(trace) {
+  const set = new Set();
+  (trace?.links || []).forEach(l => (l.vpto_lines || []).forEach(h => set.add(h.line)));
+  return set;
+}
+
+function renderCodePane(el, text, side, linkedSet) {
+  if (!el) return;
+  const lines = String(text || '').split('\n');
+  if (!text || String(text).startsWith('//')) {
+    el.innerHTML = `<div class="note" style="padding:8px">${escHtml(text || '// empty')}</div>`;
+    return;
+  }
+  el.innerHTML = lines.map((line, i) => {
+    const ln = i + 1;
+    const linked = linkedSet && linkedSet.has(ln);
+    const cls = ['cline', linked ? 'linkable' : 'orphan'].filter(Boolean).join(' ');
+    return `<div class="${cls}" data-side="${side}" data-line="${ln}" id="${side}-L${ln}">` +
+      `<span class="ln">${ln}</span><span class="tx">${escHtml(line) || ' '}</span></div>`;
+  }).join('');
+  el.querySelectorAll('.cline.linkable').forEach(node => {
+    node.addEventListener('click', () => {
+      const line = +node.dataset.line;
+      if (side === 'assigned') {
+        const link = (state.vmiVptoTrace?.links || []).find(l => l.assigned_line === line);
+        if (link) selectTraceLink(link.id, { scroll: true });
+      } else {
+        const ids = state.vmiVptoTrace?.reverse?.[String(line)] || [];
+        if (ids[0]) selectTraceLink(ids[0], { scroll: true, focusVpto: line });
+      }
+    });
+  });
+}
+
+function clearTraceHighlights() {
+  document.querySelectorAll('.cline.hl, .cline.hl-peer').forEach(n => {
+    n.classList.remove('hl', 'hl-peer');
+  });
+  document.querySelectorAll('#traceLinkTable tr.active').forEach(n => n.classList.remove('active'));
+}
+
+function selectTraceLink(linkId, opts = {}) {
+  const trace = state.vmiVptoTrace;
+  if (!trace) return;
+  const link = (trace.links || []).find(l => l.id === linkId);
+  if (!link) return;
+  state.selectedTraceId = linkId;
+  clearTraceHighlights();
+  const aEl = document.getElementById(`assigned-L${link.assigned_line}`);
+  if (aEl) {
+    aEl.classList.add('hl');
+    if (opts.scroll) aEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  (link.vpto_lines || []).forEach(h => {
+    const vEl = document.getElementById(`vpto-L${h.line}`);
+    if (vEl) {
+      vEl.classList.add(opts.focusVpto === h.line ? 'hl' : 'hl-peer');
+    }
+  });
+  if (opts.scroll && link.vpto_lines?.length) {
+    const focus = opts.focusVpto || link.vpto_lines[0].line;
+    document.getElementById(`vpto-L${focus}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  const row = document.querySelector(`#traceLinkTable tr[data-link-id="${linkId}"]`);
+  if (row) {
+    row.classList.add('active');
+    if (opts.scroll) row.scrollIntoView({ block: 'nearest' });
+  }
+  const sum = document.getElementById('traceSummary');
+  if (sum) {
+    const vlines = (link.vpto_lines || []).map(h => 'L' + h.line).join(', ') || '—';
+    sum.textContent = ` · ${link.kind}: assigned L${link.assigned_line} → ${link.n}:1 ${vlines}`;
+  }
+}
+
+function renderVmiVptoTrace(assigned, vpto, trace) {
+  state.vmiVptoTrace = trace || null;
+  state.selectedTraceId = null;
+  const aText = assigned || '// no assigned VMI';
+  const vText = vpto || '// no VPTO';
+  document.getElementById('assignedVmi').textContent = aText;
+  document.getElementById('algebraVpto').textContent = vText;
+  const aLinked = linkedAssignedLines(trace);
+  const vLinked = linkedVptoLines(trace);
+  renderCodePane(document.getElementById('assignedVmiPane'), aText, 'assigned', aLinked);
+  renderCodePane(document.getElementById('algebraVptoPane'), vText, 'vpto', vLinked);
+  const s = trace?.summary;
+  const metaA = document.getElementById('assignedVmiMeta');
+  const metaV = document.getElementById('algebraVptoMeta');
+  if (metaA) metaA.textContent = s ? `${s.assigned_lines} lines · ${s.n_linked_sites}/${s.n_sites} linked` : '—';
+  if (metaV) metaV.textContent = s ? `${s.vpto_lines} lines · ${s.n_vpto_hits} hits` : '—';
+  const sum = document.getElementById('traceSummary');
+  if (sum) {
+    sum.textContent = s
+      ? ` · ${s.n_linked_sites} sites → ${s.n_vpto_hits} VPTO lines (heuristic)`
+      : ' · click a linked line or row to highlight';
+  }
+  const table = document.getElementById('traceLinkTable');
+  if (!table) return;
+  if (!trace?.links?.length) {
+    table.innerHTML = '<span class="note">no 1:n links yet — compile algebra / dual-path first</span>';
+    return;
+  }
+  const rows = trace.links.map(l => {
+    const vls = (l.vpto_lines || []).map(h => 'L' + h.line).join(', ') || '—';
+    const cls = l.n ? 'clickable' : '';
+    return `<tr class="${cls}" data-link-id="${l.id}">
+      <td>L${l.assigned_line}</td>
+      <td><code>${escHtml(l.kind)}</code></td>
+      <td>${l.n}:1</td>
+      <td class="note">${vls}</td>
+      <td class="note">${escHtml((l.assigned_text || '').slice(0, 72))}</td>
+    </tr>`;
+  }).join('');
+  table.innerHTML = `<table>
+    <thead><tr><th>Assigned</th><th>Kind</th><th>1:n</th><th>VPTO lines</th><th>Snippet</th></tr></thead>
+    <tbody>${rows}</tbody></table>`;
+  table.querySelectorAll('tr.clickable').forEach(tr => {
+    tr.addEventListener('click', () => selectTraceLink(tr.dataset.linkId, { scroll: true }));
+  });
+}
+
+async function ensureVmiVptoTrace(assigned, vpto, existing) {
+  if (existing?.links) return existing;
+  if (!assigned || !vpto || String(assigned).startsWith('//') || String(vpto).startsWith('//')) {
+    return null;
+  }
+  try {
+    return await api('/api/correlate_vpto', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ assigned_vmi: assigned, vpto }),
+    });
+  } catch (_) {
+    return null;
+  }
+}
+
+function renderCorrelation(corr) {
+  state.correlation = corr || null;
+  const box = document.getElementById('anchorBox');
+  const modeBox = document.getElementById('modeBox');
+  const strip = document.getElementById('passStrip');
+  if (!corr) {
+    box.innerHTML = '<span class="note">no correlation</span>';
+    modeBox.innerHTML = '<span class="note">—</span>';
+    return;
+  }
+  if (corr.pass_strip) {
+    strip.textContent = 'pass strip: ' + corr.pass_strip.join(' → ');
+  }
+  const rows = (corr.anchors || []).map(a => {
+    const site = a.site || a.expand_site;
+    const vmiLoc = site
+      ? `L${site.line}${site.ssa ? ' ' + site.ssa : ''}`
+      : 'unbound';
+    const dsl = a.dsl_site;
+    const dslLoc = dsl?.line ? `L${dsl.line}${dsl.marker ? ' @' + dsl.marker : ''}` : '—';
+    const evidence = (a.vpto_evidence || []).map(e => `L${e.line}`).join(', ') || '—';
+    const tip = (site && site.text) ? site.text.replace(/"/g, '&quot;') : a.how_apply || '';
+    return `<tr class="anchor-row" data-vmi-line="${site?.line || ''}" data-dsl-line="${dsl?.line || ''}" title="${tip}">
+      <td><span class="kind ${a.kind}">${a.kind}</span></td>
+      <td><code>${a.morph}</code></td>
+      <td><button type="button" class="jump-dsl" style="padding:2px 5px">${dslLoc}</button></td>
+      <td><button type="button" class="jump-vmi" style="padding:2px 5px">${vmiLoc}</button>${a.bound ? '' : ' <span class="err">?</span>'}</td>
+      <td>${evidence}</td>
+      <td class="note">${a.action || ''}</td>
+    </tr>`;
+  }).join('');
+  box.innerHTML = `<table>
+    <thead><tr><th>Kind</th><th>Algebra</th><th>DSL</th><th>Generated VMI</th><th>VPTO evidence</th><th>Meaning</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="6" class="note">no morphs</td></tr>'}</tbody>
+  </table>
+  <div class="note" style="margin-top:6px">${corr.algebra_note || ''}</div>`;
+  box.querySelectorAll('.jump-dsl').forEach(btn => {
+    btn.onclick = e => {
+      e.stopPropagation();
+      jumpToDslLine(+btn.closest('tr').dataset.dslLine);
+    };
+  });
+  box.querySelectorAll('.jump-vmi').forEach(btn => {
+    btn.onclick = e => {
+      e.stopPropagation();
+      jumpToVmiLine(+btn.closest('tr').dataset.vmiLine);
+    };
+  });
+
+  const modes = (corr.expand_modes || []).map(m => {
+    const cls = m.valid ? 'ok' : 'bad';
+    return `<tr class="${cls}">
+      <td><code>Expand(*,${m.mode})</code></td>
+      <td>${m.valid ? 'valid' : 'invalid'}</td>
+      <td class="note">${m.apply}</td>
+      <td class="note">${m.note || ''}</td>
+    </tr>`;
+  }).join('');
+  modeBox.innerHTML = `<table>
+    <thead><tr><th>Mode</th><th>Now</th><th>Apply does</th><th>Note</th></tr></thead>
+    <tbody>${modes}</tbody>
+  </table>
+  <div class="note" style="margin-top:6px">preferred_expand from algebra: <b>${corr.preferred_expand || '—'}</b></div>`;
+}
+
+async function refreshAnchors() {
+  const body = {
+    pattern_id: document.getElementById('bench').value,
+    vmi_source: document.getElementById('vmi').value,
+    algebra_ir: document.getElementById('algebra').value,
+    dsl_source: document.getElementById('dsl').value,
+    dsl_provenance: state.dslProvenance,
+    G: +document.getElementById('G').value || 8,
+    dtype: document.getElementById('dtype').value || 'f32',
+  };
+  if (!body.algebra_ir.trim() || !body.vmi_source.trim()) return;
+  try {
+    let corr = null;
+    try {
+      corr = await api('/api/correlate', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(body),
+      });
+    } catch (e) {
+      // Older servers may lack /api/correlate; validate embeds correlation too.
+      if (!String(e).includes('404')) throw e;
+      const validation = await api('/api/validate', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(body),
+      });
+      corr = validation.correlation;
+      if (!corr) throw e;
+    }
+    renderCorrelation(corr);
+  } catch (e) {
+    document.getElementById('anchorBox').innerHTML =
+      `<div class="err">${String(e)}</div>
+       <div class="note">If this is a 404, restart the explorer server so /api/correlate is loaded.</div>`;
+  }
+}
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) {
+    const body = await r.text();
+    throw new Error(`${r.status} ${path}: ${body.slice(0, 400)}`);
+  }
+  return r.json();
+}
+
+function cls(status) {
+  if (!status) return '';
+  if (status === 'compiler_baseline') return 'ok';
+  if (status.startsWith('legal') && !status.includes('worse') && !status.includes('not_min')) return 'ok';
+  if (status.includes('partial') || status.includes('worse') || status.includes('not_min') || status.includes('manual')) return 'warn';
+  if (status.includes('missing')) return 'bad';
+  return '';
+}
+
+async function loadTemplates() {
+  const data = await api('/api/templates');
+  const sel = document.getElementById('bench');
+  sel.innerHTML = '';
+  data.templates.forEach(t => {
+    const o = document.createElement('option');
+    o.value = t.id;
+    o.textContent = `${t.id} — ${t.title}${t.has_dsl ? ' · PTO DSL' : ' · VMI fixture only'}`;
+    sel.appendChild(o);
+  });
+  const h = await api('/api/health');
+  document.getElementById('health').textContent = h.ok ? 'ok' : 'down';
+  state.dslCompile = null;
+  await analyze();
+}
+
+async function compileDsl({reanalyze = true} = {}) {
+  const source = document.getElementById('dsl').value;
+  const status = document.getElementById('dslStatus');
+  if (!source.trim()) {
+    status.textContent = 'no PTO DSL template for this pattern';
+    status.className = 'pill warn';
+    return null;
+  }
+  status.textContent = 'compiling PTODSL…';
+  status.className = 'pill warn';
+  const result = await api('/api/compile_dsl', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      pattern_id: document.getElementById('bench').value,
+      dsl_source: source,
+    }),
+  });
+  state.dslCompile = result;
+  if (!result.ok || !result.compiled) {
+    status.textContent = 'DSL rejected';
+    status.className = 'pill bad';
+    document.getElementById('vmi').value =
+      `// PTO DSL diagnostics\n${result.diagnostics || 'unknown error'}`;
+    syncGutter(document.getElementById('vmi'), document.getElementById('vmiGutter'));
+    return result;
+  }
+  state.dslProvenance = result.provenance || null;
+  document.getElementById('vmi').value = result.vmi_source || '';
+  document.getElementById('vmi').dataset.generated = '1';
+  syncGutter(document.getElementById('vmi'), document.getElementById('vmiGutter'));
+  const mapped = (result.provenance?.mappings || []).filter(x => x.bound).length;
+  const total = (result.provenance?.mappings || []).length;
+  status.textContent = `VMI generated · ${mapped}/${total} ops correlated`;
+  status.className = 'pill ok';
+  if (reanalyze) await analyze();
+  else await refreshAnchors();
+  return result;
+}
+
+async function analyze() {
+  const pattern_id = document.getElementById('bench').value;
+  const body = {
+    pattern_id,
+    vmi_source: document.getElementById('vmi').value || null,
+    m: +document.getElementById('m').value,
+    n: +document.getElementById('n').value,
+    G: +document.getElementById('G').value || null,
+    dtype: document.getElementById('dtype').value || null,
+    infer_paths: true,
+  };
+  // First load resolves the gallery metadata and editable PTO DSL template.
+  if (!document.getElementById('vmi').dataset.generated) body.vmi_source = null;
+  const data = await api('/api/analyze', {
+    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
+  });
+  state.analysis = data;
+  state.pathEmits = data.compile_results || {};
+  const p = data.pattern;
+  if (!state.dslCompile && p.dsl_source && !document.getElementById('dsl').dataset.touched) {
+    document.getElementById('dsl').value = p.dsl_source;
+    syncGutter(document.getElementById('dsl'), document.getElementById('dslGutter'));
+    await compileDsl({reanalyze: true});
+    return;
+  }
+  if (!document.getElementById('vmi').dataset.generated) {
+    document.getElementById('vmi').value = p.vmi_source || p.logical_ir || '';
+    syncGutter(document.getElementById('vmi'), document.getElementById('vmiGutter'));
+  }
+  document.getElementById('G').value = data.vars.G;
+  document.getElementById('dtype').value = data.vars.dtype;
+  document.getElementById('nPaths').textContent = p.paths.length;
+  document.getElementById('bestId').textContent = data.cost_model_best_id || '—';
+  document.getElementById('provenN').textContent = (data.ca_proven_path_ids || []).length;
+  document.getElementById('gVal').textContent = data.vars.G;
+  document.getElementById('space').textContent = p.layout_space;
+  const facts = data.inferred?.facts || p.infer_facts || {};
+  document.getElementById('pills').innerHTML = [
+    `<span class="pill ok">${data.path_source || 'catalog'}</span>`,
+    `<span class="pill">${p.family}</span>`,
+    `<span class="pill">${p.dtype}</span>`,
+    ...(p.rules || []).map(r => `<span class="pill">${r}</span>`),
+    facts.has_group_store ? `<span class="pill">fact:group_store</span>` : '',
+    facts.has_group_vbrc ? `<span class="pill">fact:group_vbrc</span>` : '',
+    facts.has_group_reduce ? `<span class="pill">fact:group_reduce</span>` : '',
+    facts.needs_pack ? `<span class="pill">fact:pack</span>` : '',
+    data.cost_model_best_id ? `<span class="pill ok">best ${data.cost_model_best_id}</span>` : '',
+    ...(data.ca_proven_path_ids || []).slice(0, 4).map(id => `<span class="pill ok">proven:${id}</span>`),
+  ].join('');
+  renderProof(p);
+  state.slots = data.default_slots.slice();
+  sanitizeSlots(p);
+  renderTable(p);
+  renderSlotPickers(p);
+  renderAlgebraPicker(p, data.cost_model_best_id || state.slots[1]);
+  renderCompare(p);
+  renderAutoInfer(data.auto_infer);
+  emitCurrent();
+}
+
+function renderAutoInfer(auto) {
+  const body = document.getElementById('autoInferBody');
+  const status = document.getElementById('autoInferStatus');
+  const box = document.getElementById('autoChampionBox');
+  if (!body) return;
+  if (!auto || !auto.candidates) {
+    body.innerHTML = '<tr><td colspan="7" class="note">no auto_infer yet</td></tr>';
+    if (status) status.textContent = 'idle';
+    if (box) box.textContent = 'champion: —';
+    return;
+  }
+  state.autoInfer = auto;
+  const champId = auto.champion_id;
+  if (status) {
+    status.textContent = champId
+      ? `champion ${champId} · ${auto.candidates.length} witnesses`
+      : `no legal champion · ${auto.candidates.length} witnesses`;
+  }
+  if (box) {
+    const ch = auto.champion;
+    box.textContent = ch
+      ? `champion: ${ch.id} · score=${ch.score} · ${(ch.morphs || []).join(' → ')}`
+      : 'champion: —';
+  }
+  body.innerHTML = '';
+  auto.candidates.forEach(c => {
+    const tr = document.createElement('tr');
+    if (c.selected) tr.style.background = 'rgba(80,160,100,.12)';
+    const morphs = (c.morphs || []).join(' → ');
+    const score = c.score == null ? '—' : Number(c.score).toFixed(1);
+    tr.innerHTML = `
+      <td>${c.selected ? '★' : ''}</td>
+      <td><code>${c.id}</code></td>
+      <td>${c.residency || ''}${c.materialize_scope ? '@' + c.materialize_scope : ''}</td>
+      <td class="note">${morphs}</td>
+      <td>${c.status}${c.applyable === false ? ' · n/a' : ''}</td>
+      <td>${score}</td>
+      <td class="note">${c.cost_detail || (c.notes || []).join('; ') || ''}</td>`;
+    body.appendChild(tr);
+  });
+}
+
+async function runAutoInfer() {
+  const status = document.getElementById('autoInferStatus');
+  status.textContent = 'running…';
+  try {
+    const data = await api('/api/auto_infer', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        pattern_id: document.getElementById('bench').value,
+        vmi_source: document.getElementById('vmi').value,
+        G: +document.getElementById('G').value || null,
+        dtype: document.getElementById('dtype').value || null,
+      }),
+    });
+    if (state.analysis) state.analysis.auto_infer = data;
+    if (data.champion_id) {
+      document.getElementById('bestId').textContent = data.champion_id;
+    }
+    renderAutoInfer(data);
+  } catch (e) {
+    status.textContent = 'failed';
+    document.getElementById('autoChampionBox').textContent = String(e);
+  }
+}
+
+function seedAlgebraFromAutoChampion() {
+  const auto = state.autoInfer || state.analysis?.auto_infer;
+  if (!auto?.champion) {
+    document.getElementById('autoInferStatus').textContent = 'no champion to seed';
+    return;
+  }
+  const ch = auto.champion;
+  const pid = document.getElementById('bench').value;
+  const morphs = (ch.morphs || []).map(m => `  ${m}`).join('\n');
+  const text = `layout.algebra @${pid} path=${ch.id} {\n  input logical_vmi\n${morphs}\n}`;
+  document.getElementById('algebra').value = text;
+  syncGutter(document.getElementById('algebra'), document.getElementById('algebraGutter'));
+  document.getElementById('algebraStatus').textContent = `auto champion: ${ch.id}`;
+  document.getElementById('algebraStatus').className = 'pill ok';
+  // Mirror residency panel from champion.
+  const rk = document.getElementById('residencyKind');
+  const rs = document.getElementById('residencyScope');
+  if (rk && ch.residency) rk.value = ch.residency;
+  if (rs && ch.materialize_scope) rs.value = ch.materialize_scope;
+  if (ch.split_axis) document.getElementById('splitAxis').value = ch.split_axis;
+  if (ch.split_factor) document.getElementById('splitFactor').value = ch.split_factor;
+  // Prefer expand dropdown if present.
+  const pe = document.getElementById('preferredExpand');
+  if (pe && ch.preferred_expand) pe.value = ch.preferred_expand;
+  // Ensure path picker can select the auto path.
+  const p = state.analysis?.pattern;
+  if (p && !p.paths.find(x => x.id === ch.id)) {
+    p.paths.push({
+      id: ch.id,
+      label: `[auto] ${ch.label}`,
+      status: 'legal',
+      morphs: ch.morphs || [],
+      source: 'auto_infer',
+      cost_model_score: ch.score,
+      selected_auto: true,
+    });
+    renderAlgebraPicker(p, ch.id);
+    renderTable(p);
+  } else if (p) {
+    renderAlgebraPicker(p, ch.id);
+  }
+  refreshAnchors();
+}
+
+async function compileAllCandidates() {
+  const box = document.getElementById('jobBox');
+  box.textContent = 'Compiling all inferred candidates through PTOAS…';
+  const result = await api('/api/compile_candidates', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      pattern_id: document.getElementById('bench').value,
+      vmi_source: document.getElementById('vmi').value,
+      G: +document.getElementById('G').value || 8,
+      dtype: document.getElementById('dtype').value || 'f32',
+    })
+  });
+  state.pathEmits = {...state.pathEmits, ...result.results};
+  box.textContent = `candidates: ${result.n_ok}/${result.n_total} compiled through PTOAS`;
+  if (state.analysis) renderCompare(state.analysis.pattern);
+  // Refresh algebra pane if current path has a result.
+  const pathId = document.getElementById('algebraPath').value;
+  const cur = result.results[pathId];
+  if (cur) {
+    document.getElementById('algebraStatus').textContent = cur.ok && cur.compiled
+      ? `PTOAS VPTO · ${cur.elapsed_ms || 0} ms`
+      : 'PTOAS rejected / mismatch';
+    document.getElementById('algebraStatus').className =
+      cur.ok && cur.compiled && cur.contract_ok !== false ? 'pill ok' : 'pill warn';
+    renderVmiVptoTrace(
+      cur.assigned_vmi || '// no assigned VMI',
+      cur.vpto || `// ${(cur.errors || [cur.diagnostics]).join('\n')}`,
+      cur.vmi_vpto_trace
+    );
+  }
+}
+
+function renderAlgebraPicker(p, selectedId) {
+  const sel = document.getElementById('algebraPath');
+  sel.innerHTML = '';
+  p.paths.forEach(path => {
+    const o = document.createElement('option');
+    o.value = path.id;
+    o.textContent = `${path.label} · ${path.status}`;
+    if (path.id === selectedId) o.selected = true;
+    sel.appendChild(o);
+  });
+  sel.onchange = () => setAlgebraForPath(sel.value);
+  setAlgebraForPath(sel.value || selectedId);
+}
+
+function setAlgebraForPath(pathId) {
+  const p = state.analysis?.pattern;
+  const path = p?.paths.find(x => x.id === pathId);
+  if (!path) return;
+  document.getElementById('algebra').value = path.algebra_ir ||
+    `layout.algebra @${p.id} path=${path.id} {\n  input logical_vmi\n  ${(path.morphs || []).join('\n  ')}\n}`;
+  syncGutter(document.getElementById('algebra'), document.getElementById('algebraGutter'));
+  document.getElementById('algebraStatus').textContent = 'not checked';
+  document.getElementById('algebraDiagnostics').innerHTML = '';
+  document.getElementById('algebraMi').textContent = '// validate the algebra IR';
+  document.getElementById('algebraVpto').textContent =
+    '// click Validate + PTOAS VPTO to compile this algebra path';
+  refreshAnchors();
+}
+
+async function emitCurrent() {
+  const source = document.getElementById('vmi').value;
+  const pattern_id = document.getElementById('bench').value;
+  const status = document.getElementById('emitStatus');
+  const out = document.getElementById('currentVpto');
+  status.textContent = 'ptoas running…';
+  out.textContent = '// ptoas --emit-vpto --vmi-layout-mode=legacy running…';
+  try {
+    const result = await api('/api/emit_vpto', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        pattern_id,
+        vmi_source: source
+      })
+    });
+    state.currentEmit = result;
+    status.textContent = result.ok
+      ? `${result.cached ? 'cached' : 'compiled'} in ${result.elapsed_ms} ms`
+      : `compile error (${result.elapsed_ms} ms)`;
+    out.textContent = result.ok ? result.vpto :
+      `// PTOAS diagnostics\n${result.diagnostics || 'unknown error'}`;
+    if (state.analysis) renderCompare(state.analysis.pattern);
+  } catch (e) {
+    status.textContent = 'emit request failed';
+    out.textContent = String(e);
+  }
+}
+
+async function compileDualPath() {
+  const status = document.getElementById('dualStatus');
+  status.textContent = 'compiling dual path…';
+  try {
+    const dual = await api('/api/compile_dual_path', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        pattern_id: document.getElementById('bench').value,
+        vmi_source: document.getElementById('vmi').value,
+        plan_mode: 'auto',
+      })
+    });
+    state.dualPath = dual;
+    state.currentEmit = dual.legacy;
+    document.getElementById('currentVpto').textContent =
+      dual.legacy?.ok ? dual.legacy.vpto :
+      `// legacy diagnostics\n${dual.legacy?.diagnostics || ''}`;
+    document.getElementById('planVpto').textContent =
+      dual.plan?.ok ? dual.plan.vpto :
+      `// plan diagnostics\n${dual.plan?.diagnostics || dual.diagnostics || ''}`;
+    document.getElementById('planText').textContent =
+      dual.plan?.layout_plan || '// no plan dump';
+    const assigned = dual.plan?.assigned_vmi || '// no assigned VMI dump';
+    const planVpto = dual.plan?.ok ? dual.plan.vpto :
+      `// plan diagnostics\n${dual.plan?.diagnostics || dual.diagnostics || ''}`;
+    renderVmiVptoTrace(assigned, dual.plan?.ok ? dual.plan.vpto : planVpto, dual.vmi_vpto_trace);
+    const d = dual.diff || {};
+    status.textContent = dual.ok
+      ? `ok · e2b L/P=${d.legacy_has_e2b}/${d.plan_has_e2b} · vselr L/P=${d.legacy_has_vselr}/${d.plan_has_vselr}`
+      : 'dual-path compile failed';
+  } catch (e) {
+    status.textContent = 'dual-path request failed';
+    document.getElementById('planVpto').textContent = String(e);
+    document.getElementById('planText').textContent =
+      '// dual-path failed — if you see 404, restart the explorer server to pick up new routes';
+  }
+}
+
+async function validateAlgebra() {
+  const body = {
+    pattern_id: document.getElementById('bench').value,
+    algebra_ir: document.getElementById('algebra').value,
+    vmi_source: document.getElementById('vmi').value,
+    dsl_source: document.getElementById('dsl').value,
+    dsl_provenance: state.dslProvenance,
+    G: +document.getElementById('G').value || 8,
+    dtype: document.getElementById('dtype').value || 'f32',
+  };
+  const validation = await api('/api/validate', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(body)
+  });
+  state.algebraResult = validation;
+  if (validation.correlation) renderCorrelation(validation.correlation);
+  else refreshAnchors();
+  document.getElementById('algebraStatus').textContent =
+    validation.ok ? 'valid · compiling PTOAS…' : 'invalid';
+  document.getElementById('algebraStatus').className =
+    validation.ok ? 'pill warn' : 'pill bad';
+  const parts = [];
+  if (validation.errors?.length) parts.push(`<div class="err">${validation.errors.join('<br>')}</div>`);
+  if (validation.warnings?.length) parts.push(`<div class="warnmsg">${validation.warnings.join('<br>')}</div>`);
+  if (!parts.length) parts.push('<div class="note">All known layout/dtype/group constraints pass.</div>');
+  document.getElementById('algebraDiagnostics').innerHTML = parts.join('');
+  document.getElementById('algebraMi').textContent =
+    (validation.intent_mi_sketch || validation.mi_ir || '// no MI') +
+    (validation.algebra_hints ? '\n\n' + validation.algebra_hints : '');
+  if (!validation.ok) {
+    renderVmiVptoTrace('// Algebra invalid; PTOAS was not run.',
+      '// Algebra invalid; PTOAS was not run.', null);
+    return;
+  }
+
+  const compiled = await api('/api/compile_algebra', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      pattern_id: body.pattern_id,
+      vmi_source: document.getElementById('vmi').value,
+      algebra_ir: body.algebra_ir,
+      dsl_source: body.dsl_source,
+      dsl_provenance: body.dsl_provenance,
+      G: body.G,
+      dtype: body.dtype,
+    })
+  });
+  state.algebraResult = {...validation, ...compiled};
+  if (compiled.correlation) renderCorrelation(compiled.correlation);
+  const pathId = compiled.path_id || document.getElementById('algebraPath').value;
+  state.pathEmits[pathId] = compiled;
+  if (compiled.ok && compiled.compiled) {
+    const contractOK = compiled.contract_ok !== false;
+    document.getElementById('algebraStatus').textContent = contractOK
+      ? `PTOAS VPTO · ${compiled.cached ? 'cached' : compiled.elapsed_ms + ' ms'}`
+      : 'VPTO emitted · algebra mismatch';
+    document.getElementById('algebraStatus').className =
+      contractOK ? 'pill ok' : 'pill warn';
+    document.getElementById('planVpto').textContent = compiled.vpto;
+    document.getElementById('planText').textContent =
+      compiled.layout_plan || compiled.layout_plan_text || '// no plan';
+    renderVmiVptoTrace(
+      compiled.assigned_vmi || '// no assigned VMI',
+      compiled.vpto,
+      compiled.vmi_vpto_trace
+    );
+    const details = [
+      ...(compiled.transforms || []).map(x => `applied: ${x}`),
+      ...(compiled.roundtrip?.warnings || []).map(x => `round-trip warning: ${x}`),
+      ...(compiled.roundtrip?.errors || []).map(x => `round-trip mismatch: ${x}`),
+    ];
+    if (details.length) {
+      document.getElementById('algebraDiagnostics').innerHTML +=
+        `<div class="${compiled.roundtrip?.ok === false ? 'err' : 'note'}">${details.join('<br>')}</div>`;
+    }
+  } else {
+    document.getElementById('algebraStatus').textContent = 'PTOAS rejected';
+    document.getElementById('algebraStatus').className = 'pill bad';
+    const diag = `// PTOAS / algebra lowering diagnostics\n${compiled.diagnostics || (compiled.errors || []).join('\n')}`;
+    renderVmiVptoTrace('// compile failed', diag, null);
+    document.getElementById('algebraDiagnostics').innerHTML +=
+      `<div class="err">${(compiled.errors || [compiled.diagnostics]).join('<br>')}</div>`;
+  }
+  if (state.analysis) renderCompare(state.analysis.pattern);
+}
+
+function renderProof(p) {
+  const rows = (p.paths || []).map(x => {
+    const pr = x.ca_proof || {};
+    const m = pr.metrics || {};
+    return `<tr class="${pr.proven ? 'ok' : (pr.status === 'unmapped' || pr.status === 'ca_blocked' ? 'bad' : 'warn')}">
+      <td>${x.id}</td><td>${pr.wave1_cell || '—'}</td>
+      <td>${pr.proven ? 'proven' : (pr.status || '—')}</td>
+      <td>${m.cycles ?? '—'}</td><td>${m.elem_per_cyc != null ? Number(m.elem_per_cyc).toFixed(3) : '—'}</td>
+      <td>${pr.note || ''}</td></tr>`;
+  }).join('');
+  document.getElementById('proofBox').innerHTML =
+    `<table><thead><tr><th>Path</th><th>Wave-1 cell</th><th>CA</th><th>cycles</th><th>elem/cyc</th><th>Note</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function isSlottablePath(path) {
+  if (!path) return false;
+  if (path.id === 'ptoas_current') return true;
+  const st = String(path.status || '');
+  if (st === 'missing_lowering' || st === 'proposed_hw' || st === 'proposed' || st === 'reject')
+    return false;
+  return st.startsWith('legal') || st === 'partial_legalize' || st === 'compiler_baseline';
+}
+
+function sanitizeSlots(p) {
+  const paths = p?.paths || [];
+  const byId = Object.fromEntries(paths.map(x => [x.id, x]));
+  const legal = paths.filter(isSlottablePath);
+  const pickLegal = (prefer, exclude) => {
+    if (prefer && byId[prefer] && isSlottablePath(byId[prefer]) && !exclude.includes(prefer))
+      return prefer;
+    const hit = legal.find(x => !exclude.includes(x.id));
+    return hit?.id || prefer || 'ptoas_current';
+  };
+  const a = pickLegal(state.slots[0] || 'ptoas_current', []);
+  const b = pickLegal(state.slots[1], [a]);
+  const c = pickLegal(state.slots[2], [a, b]);
+  state.slots = [a, b, c];
+  return state.slots;
+}
+
+function renderTable(p) {
+  const tb = document.getElementById('tbody');
+  tb.innerHTML = p.paths.map(x => {
+    const cost = x.cost_model_score != null ? x.cost_model_score.toFixed?.(2) ?? x.cost_model_score
+      : (x.cost_hint != null ? x.cost_hint : '—');
+    const note = x.cost_model_name ? ` <span class="note">(${x.cost_model_name})</span>` : (x.cost_note ? ` <span class="note">(${x.cost_note})</span>` : '');
+    const pr = x.ca_proof || {};
+    const ca = pr.proven ? `<span class="pill ok">proven</span>` :
+      (pr.status === 'mapped_unmeasured' ? `<span class="pill warn">unmeasured</span>` :
+      (pr.status === 'unmapped' || pr.status === 'ca_blocked' ? `<span class="pill">${pr.status}</span>` :
+      `<span class="pill">${pr.status || '—'}</span>`));
+    const src = x.source === 'inferred' ? ' <span class="pill ok">inferred</span>' : '';
+    return `<tr class="${cls(x.status)}" data-id="${x.id}"><td>${x.label}${src}</td><td>${(x.morphs||[]).join(' → ')}</td><td>${x.status}</td><td>${cost}${note}</td><td>${ca}</td></tr>`;
+  }).join('');
+  tb.querySelectorAll('tr').forEach(tr => {
+    tr.onclick = () => {
+      const path = p.paths.find(x => x.id === tr.dataset.id);
+      document.getElementById('algebraPath').value = tr.dataset.id;
+      setAlgebraForPath(tr.dataset.id);
+      // Only Legal/partial paths may occupy Slot C; theory-only stays inspect-only.
+      if (isSlottablePath(path)) {
+        state.slots[2] = tr.dataset.id;
+        renderSlotPickers(p);
+        renderCompare(p);
+        validateSlot(2);
+      } else {
+        const box = document.getElementById('validateBox');
+        box.innerHTML =
+          `<div class="err">${path.label} is ${path.status} — inspect in algebra pane only; ` +
+          `Slot C stays on a Legal path (${state.slots[2]}).</div>`;
+        renderSlotPickers(p);
+        renderCompare(p);
+      }
+    };
+  });
+}
+
+function renderSlotPickers(p) {
+  sanitizeSlots(p);
+  const box = document.getElementById('slotPickers');
+  box.innerHTML = '';
+  ['A','B','C'].forEach((name, i) => {
+    const lab = document.createElement('label');
+    lab.className = 'grow';
+    lab.textContent = `Slot ${name}`;
+    const sel = document.createElement('select');
+    // A can be baseline; B/C only Legal/partial (no BRC_BLK / proposed).
+    const options = i === 0
+      ? p.paths
+      : p.paths.filter(isSlottablePath);
+    (options.length ? options : p.paths.filter(x => x.id === 'ptoas_current')).forEach(path => {
+      const o = document.createElement('option');
+      o.value = path.id;
+      o.textContent = `${path.label} · ${path.status}`;
+      if (path.id === state.slots[i]) o.selected = true;
+      sel.appendChild(o);
+    });
+    sel.onchange = async () => {
+      const path = p.paths.find(x => x.id === sel.value);
+      if (i > 0 && !isSlottablePath(path)) {
+        sanitizeSlots(p);
+        renderSlotPickers(p);
+        return;
+      }
+      state.slots[i] = sel.value;
+      renderCompare(p);
+      validateSlot(i);
+      await ensureSlotVpto(sel.value);
+      if (state.analysis) renderCompare(state.analysis.pattern);
+    };
+    lab.appendChild(sel);
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.style.marginTop = '6px';
+    const btnV = document.createElement('button');
+    btnV.textContent = `VPTO ${name}`;
+    btnV.onclick = async () => {
+      await ensureSlotVpto(state.slots[i], true);
+      if (state.analysis) renderCompare(state.analysis.pattern);
+    };
+    const btn = document.createElement('button');
+    btn.textContent = `CA ${name}`;
+    btn.onclick = () => compileOne(state.slots[i], name);
+    row.appendChild(btnV);
+    row.appendChild(btn);
+    lab.appendChild(row);
+    box.appendChild(lab);
+  });
+  // Prefetch full VPTO for current B/C selections, then refresh cards.
+  Promise.all(
+    state.slots.map((id, i) => (i > 0 && id ? ensureSlotVpto(id) : null))
+  ).then(() => {
+    if (state.analysis?.pattern) renderCompare(state.analysis.pattern);
+  });
+}
+
+async function ensureSlotVpto(pathId, force=false) {
+  if (!pathId) return null;
+  if (!force && state.pathEmits[pathId]?.ok && state.pathEmits[pathId]?.vpto) {
+    return state.pathEmits[pathId];
+  }
+  const pattern_id = document.getElementById('bench').value;
+  const p = state.analysis?.pattern;
+  const path = p?.paths.find(x => x.id === pathId);
+  if (path && (path.status === 'missing_lowering' || path.status === 'proposed_hw')) {
+    state.pathEmits[pathId] = {
+      ok: false,
+      compiled: false,
+      errors: [
+        `${path.label}: ${path.status} — no PTOAS lowering / VPTO. ` +
+        (path.cost_note || path.infer_notes?.join('; ') || 'theory-only candidate'),
+      ],
+      diagnostics: path.cost_note || path.status,
+    };
+    document.getElementById('jobBox').textContent =
+      `${pathId}: skipped VPTO (${path.status})`;
+    if (p) renderCompare(p);
+    return state.pathEmits[pathId];
+  }
+  const vmi = document.getElementById('vmi').value;
+  document.getElementById('jobBox').textContent = `compiling full VPTO for ${pathId}…`;
+  try {
+    let result;
+    if (pathId === 'ptoas_current') {
+      result = await api('/api/emit_vpto', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ pattern_id, vmi_source: vmi })
+      });
+    } else {
+      const algebra_ir = path?.algebra_ir ||
+        `layout.algebra @${pattern_id} path=${pathId} {\n  input logical_vmi\n  ${(path?.morphs || []).join('\n  ')}\n}`;
+      result = await api('/api/compile_algebra', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          pattern_id,
+          vmi_source: vmi,
+          algebra_ir,
+          G: +document.getElementById('G').value || 8,
+          dtype: document.getElementById('dtype').value || 'f32',
+        })
+      });
+    }
+    state.pathEmits[pathId] = result;
+    const ready = !!(result && (result.ok || result.compiled) && result.vpto);
+    document.getElementById('jobBox').textContent = ready
+      ? `VPTO ready for ${pathId}`
+      : `VPTO failed for ${pathId}`;
+    if (state.analysis?.pattern) renderCompare(state.analysis.pattern);
+    return result;
+  } catch (e) {
+    document.getElementById('jobBox').textContent = `VPTO error ${pathId}: ${e}`;
+    state.pathEmits[pathId] = {
+      ok: false, compiled: false, errors: [String(e)], diagnostics: String(e),
+    };
+    if (state.analysis?.pattern) renderCompare(state.analysis.pattern);
+    return null;
+  }
+}
+
+async function validateSlot(i) {
+  const pattern_id = document.getElementById('bench').value;
+  const path_id = state.slots[i];
+  const p = state.analysis?.pattern;
+  const path = p?.paths.find(x => x.id === path_id);
+  const v = await api('/api/validate', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      pattern_id,
+      path_id,
+      vmi_source: document.getElementById('vmi').value || null,
+      G: +document.getElementById('G').value || null,
+      dtype: document.getElementById('dtype').value || null,
+    })
+  });
+  const box = document.getElementById('validateBox');
+  const parts = [];
+  if (path?.status === 'missing_lowering') {
+    parts.push(`<div class="err">Slot ${['A','B','C'][i]}: ${path.label} is missing_lowering — no VPTO/CA (theory-only). Prefer Expand(e2b) or Expand(vbrc).</div>`);
+  }
+  if (v.errors?.length) parts.push(`<div class="err">Slot ${['A','B','C'][i]} errors: ${v.errors.join('; ')}</div>`);
+  if (v.warnings?.length) parts.push(`<div class="warnmsg">Slot ${['A','B','C'][i]} warnings: ${v.warnings.join('; ')}</div>`);
+  box.innerHTML = parts.join('') || `<div class="note">Slot ${['A','B','C'][i]} validate ok</div>`;
+}
+
+function renderCompare(p) {
+  const box = document.getElementById('compare');
+  box.innerHTML = state.slots.map((id, i) => {
+    const path = p.paths.find(x => x.id === id);
+    if (!path) return '';
+    const job = state.jobs[id];
+    const metrics = job?.result?.metrics || path.ca_proof?.metrics;
+    const fastEmit = path.id === 'ptoas_current'
+      ? state.currentEmit
+      : state.pathEmits[path.id];
+    const inferred = job?.result?.inferred_morphs || fastEmit?.inferred_morphs;
+    const declared = path.morphs || [];
+    const intent = path.intent_mi_sketch || path.mi_ir || '// —';
+    const factoryCell = path.ca_factory_cell || path.ca_proof?.wave1_cell;
+    const factorySyn = path.ca_factory_synopsis || path.ca_proof?.factory_synopsis;
+    const vpto = job?.result?.vpto || job?.result?.vpto_preview || fastEmit?.vpto || null;
+    const assigned = job?.result?.assigned_vmi || fastEmit?.assigned_vmi;
+    const planTxt = job?.result?.layout_plan || fastEmit?.layout_plan || fastEmit?.layout_plan_text;
+    const trace = job?.result?.vmi_vpto_trace || fastEmit?.vmi_vpto_trace;
+    const pr = job?.result?.ca_proof || path.ca_proof || {};
+    const rt = job?.result?.roundtrip || fastEmit?.roundtrip;
+    const exact = job?.result?.kind === 'exact_ca' ? job.result : null;
+    const metricLine = exact
+      ? `Exact CA: cycles=${exact.cycles ?? '—'} · elem/cyc=${exact.elem_per_cyc != null ? Number(exact.elem_per_cyc).toFixed(3) : '—'} · ex_ipc=${exact.ex_ipc != null ? Number(exact.ex_ipc).toFixed(3) : '—'} · corr=${exact.correctness_ok} · ${exact.proven ? 'PROVEN' : 'not proven'}`
+      : (path.status === 'missing_lowering' || path.status === 'proposed_hw'
+      ? `Blocked: ${path.cost_note || path.status + ' — theory-only, not CA-proven'}`
+      : (metrics
+      ? `CA: cycles=${metrics.cycles ?? '—'} · elem/cyc=${metrics.elem_per_cyc != null ? Number(metrics.elem_per_cyc).toFixed(3) : '—'} · ex_ipc=${metrics.ex_ipc != null ? Number(metrics.ex_ipc).toFixed(3) : '—'} · src=${metrics.source || pr.status || '—'}${pr.proven || metrics.proven ? ' · PROVEN' : ''}`
+      : (path.cost_hint != null
+        ? `Soft cost hint only: ${path.cost_hint} ${path.cost_note || ''} (not CA-proven)`
+        : 'CA TBD — press VPTO for full dump, Exact CA e2e for camodel, or CA for wave-1 evidence')));
+    const vptoReady = !!(vpto && String(vpto).trim() && !String(vpto).startsWith('// No '));
+    const emitErr = (!vptoReady && fastEmit && !(fastEmit.ok || fastEmit.compiled))
+      ? ((fastEmit.errors || []).join('\n') || fastEmit.diagnostics || '')
+      : '';
+    const vptoBlock = vptoReady
+      ? vpto
+      : (path.status === 'missing_lowering' || path.status === 'proposed_hw'
+        ? `// No VPTO — ${path.status}.\n// ${path.cost_note || (path.infer_notes || []).join('; ') || 'theory-only'}\n// Pick a Legal path (e2b / vbrc) for Slot C.`
+        : (emitErr
+        ? `// VPTO compile failed for ${path.id}\n${emitErr}`
+        : (path.id === 'ptoas_current'
+        ? '// emit VPTO from input .pto (slot A / Emit VPTO now)'
+        : `// No full VPTO yet.\n// Click VPTO ${['A','B','C'][i]} (or Compile all candidates) to dump algebra→PTOAS VPTO.`)));
+    const vptoPill = vptoReady
+      ? '<span class="pill ok">full</span>'
+      : (emitErr
+        ? '<span class="pill bad">failed</span>'
+        : '<span class="pill warn">pending</span>');
+    const caNote = (pr.proven || metrics?.proven) && !vptoReady
+      ? ' · wave-1 factory CA only (this algebra VPTO not loaded yet)'
+      : '';
+    const traceSummary = trace?.summary
+      ? `${trace.summary.n_linked_sites} sites → ${trace.summary.n_vpto_hits} VPTO lines`
+      : '';
+    const traceRows = (trace?.links || []).filter(l => l.n).slice(0, 12).map(l => {
+      const vls = (l.vpto_lines || []).map(h => 'L' + h.line).join(', ');
+      return `<tr class="clickable compare-trace-row" data-slot="${i}" data-link-id="${l.id}">
+        <td>L${l.assigned_line}</td><td><code>${escHtml(l.kind)}</code></td>
+        <td>${l.n}:1</td><td class="note">${vls}</td></tr>`;
+    }).join('');
+    const focusBtn = (assigned && vptoReady)
+      ? `<button type="button" class="focus-trace" data-slot="${i}" style="margin-top:6px">Open 1:n highlight in §4</button>`
+      : '';
+    return `<div class="card"><h2><span>${['A','B','C'][i]} · ${path.label}</span><span class="pill ${cls(path.status)}">${path.status}</span></h2>
+      <div class="body">
+        <div class="note">${path.layer_note || ''}</div>
+        <div class="note" style="margin-top:8px">Declared layout algebra</div>
+        <pre>${declared.join(' → ') || '—'}</pre>
+        ${inferred ? `<div class="note" style="margin-top:8px">Inferred from compiler VPTO</div><pre>${inferred.join(' → ')}</pre>` : ''}
+        ${rt ? `<div class="note" style="margin-top:8px">Round-trip: ${rt.ok ? 'ok' : 'mismatch'}${rt.errors?.length ? ' · '+rt.errors.join('; ') : ''}${rt.warnings?.length ? ' · warn: '+rt.warnings.join('; ') : ''}</div>` : ''}
+        ${planTxt ? `<div class="note" style="margin-top:10px">Layout plan</div><pre>${planTxt}</pre>` : ''}
+        <div class="note" style="margin-top:10px">Morph intent fragment <span class="pill warn">not a VF entry / not CA IR</span></div>
+        <pre>${intent}</pre>
+        ${factoryCell ? `<div class="note" style="margin-top:10px">Historical wave-1 factory <span class="pill">${factoryCell}</span></div><pre>${factorySyn || '// see expand_paths.py'}</pre>` : `<div class="note" style="margin-top:10px">Wave-1 factory: <span class="pill">unmapped</span></div>`}
+        ${assigned && vptoReady ? `<div class="note" style="margin-top:10px">Assigned ↔ VPTO 1:n ${traceSummary ? '· '+traceSummary : ''} <span class="pill warn">heuristic</span></div>
+          <div class="trace-table" style="max-height:140px">${traceRows
+            ? `<table><thead><tr><th>Assigned</th><th>Kind</th><th>1:n</th><th>VPTO</th></tr></thead><tbody>${traceRows}</tbody></table>`
+            : '<span class="note">trace pending — open in §4 to build</span>'}</div>${focusBtn}` : ''}
+        ${assigned ? `<div class="note" style="margin-top:10px">Assigned VMI snapshot</div><pre style="max-height:160px;overflow:auto">${escHtml(assigned)}</pre>` : ''}
+        <div class="note" style="margin-top:10px">Compiler VPTO dump ${vptoPill}</div>
+        <pre style="max-height:280px;overflow:auto">${escHtml(vptoBlock)}</pre>
+        <div class="note" style="margin-top:10px">${metricLine}${factoryCell && (pr.proven || metrics?.proven) ? ` · factory=${factoryCell}` : ''}${caNote}</div>
+        ${job ? `<div class="job">job ${job.job_id} · ${job.status}${job.error? ' · '+job.error:''}</div>` : ''}
+      </div></div>`;
+  }).join('');
+  box.querySelectorAll('button.focus-trace').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const slot = +btn.dataset.slot;
+      const path = p.paths.find(x => x.id === state.slots[slot]);
+      if (!path) return;
+      const job = state.jobs[path.id];
+      const fastEmit = path.id === 'ptoas_current' ? state.currentEmit : state.pathEmits[path.id];
+      const assigned = job?.result?.assigned_vmi || fastEmit?.assigned_vmi;
+      const vpto = job?.result?.vpto || job?.result?.vpto_preview || fastEmit?.vpto;
+      let trace = job?.result?.vmi_vpto_trace || fastEmit?.vmi_vpto_trace;
+      trace = await ensureVmiVptoTrace(assigned, vpto, trace);
+      if (fastEmit) fastEmit.vmi_vpto_trace = trace;
+      if (job?.result) job.result.vmi_vpto_trace = trace;
+      renderVmiVptoTrace(assigned, vpto, trace);
+      document.getElementById('vmiVptoTraceBox')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+  box.querySelectorAll('tr.compare-trace-row').forEach(tr => {
+    tr.addEventListener('click', async () => {
+      const slot = +tr.dataset.slot;
+      const path = p.paths.find(x => x.id === state.slots[slot]);
+      if (!path) return;
+      const job = state.jobs[path.id];
+      const fastEmit = path.id === 'ptoas_current' ? state.currentEmit : state.pathEmits[path.id];
+      const assigned = job?.result?.assigned_vmi || fastEmit?.assigned_vmi;
+      const vpto = job?.result?.vpto || job?.result?.vpto_preview || fastEmit?.vpto;
+      let trace = job?.result?.vmi_vpto_trace || fastEmit?.vmi_vpto_trace;
+      trace = await ensureVmiVptoTrace(assigned, vpto, trace);
+      renderVmiVptoTrace(assigned, vpto, trace);
+      selectTraceLink(tr.dataset.linkId, { scroll: true });
+      document.getElementById('vmiVptoTraceBox')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+}
+
+async function compileOne(path_id, slotName) {
+  const pattern_id = document.getElementById('bench').value;
+  const body = {
+    pattern_id, path_id,
+    vmi_source: document.getElementById('vmi').value,
+    m: +document.getElementById('m').value,
+    n: +document.getElementById('n').value,
+    G: +document.getElementById('G').value || null,
+    dtype: document.getElementById('dtype').value || null,
+    run_opsim: document.getElementById('opsim').checked,
+  };
+  const job = await api('/api/compile_ca', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  document.getElementById('jobBox').textContent = `Slot ${slotName}: job ${job.job_id} queued…`;
+  pollJob(job.job_id, path_id);
+}
+
+async function pollJob(job_id, path_id) {
+  const tick = async () => {
+    const st = await api(`/api/jobs/${job_id}`);
+    state.jobs[path_id] = st;
+    if (state.analysis) renderCompare(state.analysis.pattern);
+    document.getElementById('jobBox').textContent = `job ${job_id} · ${st.status}` + (st.error ? ` · ${st.error}` : '');
+    if (st.status === 'queued' || st.status === 'running') setTimeout(tick, 400);
+  };
+  tick();
+}
+
+async function compileBatch() {
+  const pattern_id = document.getElementById('bench').value;
+  const body = {
+    pattern_id,
+    path_ids: state.slots,
+    vmi_source: document.getElementById('vmi').value,
+    m: +document.getElementById('m').value,
+    n: +document.getElementById('n').value,
+    G: +document.getElementById('G').value || null,
+    dtype: document.getElementById('dtype').value || null,
+    run_opsim: document.getElementById('opsim').checked,
+  };
+  const batch = await api('/api/compile_ca_batch', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  document.getElementById('jobBox').textContent = `batch ${batch.batch_id}: ${batch.jobs.map(j=>j.job_id).join(', ')}`;
+  batch.jobs.forEach((j, i) => pollJob(j.job_id, state.slots[i]));
+}
+
+async function runExactCa() {
+  const status = document.getElementById('exactCaStatus');
+  const out = document.getElementById('exactCaResult');
+  status.textContent = 'Exact CA: queuing…';
+  out.textContent = '// starting exact fatobj + camodel job…';
+  try {
+    const job = await api('/api/exact_ca', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        pattern_id: document.getElementById('bench').value,
+        vmi_source: document.getElementById('vmi').value,
+        algebra_ir: document.getElementById('algebra').value,
+        G: +document.getElementById('G').value || 8,
+        dtype: document.getElementById('dtype').value || 'bf16',
+        run_opsim: true,
+      })
+    });
+    status.textContent = `Exact CA: job ${job.job_id}`;
+    const tick = async () => {
+      const st = await api(`/api/jobs/${job.job_id}`);
+      if (st.status === 'queued' || st.status === 'running') {
+        status.textContent = `Exact CA: ${st.status}…`;
+        setTimeout(tick, 800);
+        return;
+      }
+      if (st.status === 'error') {
+        status.textContent = 'Exact CA: failed';
+        status.className = 'pill bad';
+        out.textContent = st.error || 'unknown error';
+        return;
+      }
+      const r = st.result || {};
+      status.textContent = r.proven
+        ? `Exact CA: PROVEN · cycles=${r.cycles}`
+        : `Exact CA: done · corr=${r.correctness_ok} · cycles=${r.cycles ?? '—'}`;
+      status.className = r.proven ? 'pill ok' : 'pill warn';
+      out.textContent = JSON.stringify({
+        proven: r.proven,
+        compile_ok: r.compile_ok,
+        correctness_ok: r.correctness_ok,
+        has_e2b: r.has_e2b,
+        has_vselr: r.has_vselr,
+        cycles: r.cycles,
+        elem_per_cyc: r.elem_per_cyc,
+        ex_ipc: r.ex_ipc,
+        path_id: r.path_id,
+        morphs: r.morphs,
+        so: r.so,
+        outdir: r.outdir,
+      }, null, 2);
+      // Also surface full VPTO in algebra pane / path emits.
+      if (r.vpto) {
+        document.getElementById('planVpto').textContent = r.vpto;
+        if (r.layout_plan) document.getElementById('planText').textContent = r.layout_plan;
+        const pid = r.path_id || document.getElementById('algebraPath').value || 'custom';
+        const trace = r.vmi_vpto_trace || await ensureVmiVptoTrace(r.assigned_vmi, r.vpto);
+        state.pathEmits[pid] = {
+          ok: true,
+          compiled: true,
+          vpto: r.vpto,
+          assigned_vmi: r.assigned_vmi,
+          layout_plan: r.layout_plan,
+          inferred_morphs: r.inferred_morphs,
+          vmi_vpto_trace: trace,
+        };
+        renderVmiVptoTrace(r.assigned_vmi || '// no assigned VMI', r.vpto, trace);
+        state.jobs[pid] = st;
+        if (state.analysis) renderCompare(state.analysis.pattern);
+      }
+    };
+    tick();
+  } catch (e) {
+    status.textContent = 'Exact CA: request failed';
+    status.className = 'pill bad';
+    out.textContent = String(e);
+  }
+}
+
+document.getElementById('btnAnalyze').onclick = analyze;
+document.getElementById('btnCompileDsl').onclick = () => compileDsl({reanalyze: true});
+document.getElementById('btnCompileCand').onclick = compileAllCandidates;
+document.getElementById('btnBatch').onclick = compileBatch;
+document.getElementById('btnEmit').onclick = emitCurrent;
+document.getElementById('btnDualPath').onclick = compileDualPath;
+document.getElementById('btnValidateAlgebra').onclick = validateAlgebra;
+document.getElementById('btnCorrelate').onclick = refreshAnchors;
+document.getElementById('btnExactCa').onclick = runExactCa;
+document.getElementById('btnAutoInfer').onclick = runAutoInfer;
+document.getElementById('btnApplyAutoChampion').onclick = seedAlgebraFromAutoChampion;
+document.getElementById('bench').onchange = () => {
+  state.dslCompile = null;
+  state.dslProvenance = null;
+  document.getElementById('dsl').dataset.touched = '';
+  document.getElementById('vmi').dataset.generated = '';
+  document.getElementById('dsl').value = '';
+  document.getElementById('vmi').value = '';
+  analyze();
+};
+wireLinedEditor('dsl', 'dslGutter');
+wireLinedEditor('vmi', 'vmiGutter');
+wireLinedEditor('algebra', 'algebraGutter');
+renderDslExampleButtons();
+document.getElementById('btnApplyResidency').onclick = applyResidencyToAlgebra;
+let dslTimer = null;
+document.getElementById('dsl').addEventListener('input', () => {
+  document.getElementById('dsl').dataset.touched = '1';
+  state.dslCompile = null;
+  state.dslProvenance = null;
+  document.getElementById('dslStatus').textContent = 'edited · compiling…';
+  document.getElementById('dslStatus').className = 'pill warn';
+  clearTimeout(dslTimer);
+  dslTimer = setTimeout(() => compileDsl({reanalyze: true}), 900);
+});
+let algebraTimer = null;
+document.getElementById('algebra').addEventListener('input', () => {
+  clearTimeout(algebraTimer);
+  algebraTimer = setTimeout(() => { refreshAnchors(); validateAlgebra(); }, 450);
+});
+loadTemplates().catch(e => { document.getElementById('health').textContent = 'err'; document.getElementById('jobBox').textContent = String(e); });
+</script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+{
+  "revision": "partial-2026-08-08",
+  "note": "On-disk anchors used for Output A2 partial calibration. Not full CA path-variant msprof.",
+  "anchors": [
+    {
+      "id": "P-BRC-01",
+      "metric": "cce_to_dsl_pct",
+      "value": 1.0,
+      "unit": "percent",
+      "source": "pto-vmi/docs/performance_analysis_0804.md",
+      "interpretation": "scalar BRC near parity; H1 must not replace cheap scalar paths"
+    },
+    {
+      "id": "P-BRC-02",
+      "metric": "cce_to_dsl_pct",
+      "value": -26.0,
+      "unit": "percent",
+      "source": "pto-vmi/docs/performance_analysis_0804.md",
+      "interpretation": "hoisted BRC_BLK wins; grouped LSU expand is valuable when producer is memory-resident"
+    },
+    {
+      "id": "P-RED-01",
+      "metric": "cce_to_dsl_pct",
+      "value": 352.0,
+      "unit": "percent",
+      "source": "pto-vmi/docs/performance_analysis_0804.md",
+      "interpretation": "masked vcmax workaround is not min-cost; direct group reduce is the missing morph"
+    },
+    {
+      "id": "Q-VMI-01",
+      "metric": "asc_us_over_vmi_us",
+      "value": 1.013,
+      "unit": "ratio",
+      "shape": "bf16→e4m3 8192×2048 packed_ue8m0",
+      "source": "TileKernels-vmi/kernel_coverage.md per_token_cast",
+      "interpretation": "packed per_token near ASC; split tax is real but ASC baseline also pays; H1 still removes VMI-specific materialize"
+    },
+    {
+      "id": "Q-VMI-02",
+      "metric": "asc_us_over_vmi_us",
+      "value": 1.002,
+      "unit": "ratio",
+      "shape": "bf16→e4m3 8192×2048 round_sf unpacked",
+      "source": "TileKernels-vmi/kernel_coverage.md per_block_cast",
+      "interpretation": "same-VF ub_brc near ASC; HW uplift small unless LSU contended"
+    },
+    {
+      "id": "Q-VMI-03",
+      "metric": "asc_us_over_vmi_us",
+      "value": 1.033,
+      "unit": "ratio",
+      "shape": "e4m3→bf16 8192×2048",
+      "source": "TileKernels-vmi/kernel_coverage.md cast_back",
+      "interpretation": "vbrc path competitive; compiler E2B still preferred SW win vs new HW"
+    },
+    {
+      "id": "TK-MHC-01",
+      "metric": "asc_us_over_vmi_us",
+      "value": 0.998,
+      "unit": "ratio",
+      "shape": "post_fwd 8192×7168 mhc=4",
+      "source": "TileKernels-vmi/kernel_coverage.md post",
+      "interpretation": "scalar BRC KeepLive is near-optimal; not a vgroup_bcast customer"
+    },
+    {
+      "id": "TK-MHC-03",
+      "metric": "asc_us_over_vmi_us",
+      "value": 0.308,
+      "unit": "ratio",
+      "shape": "multilayer H=8192",
+      "source": "TileKernels-vmi/kernel_coverage.md multilayer_recompute",
+      "interpretation": "stack/schedule gap; do not attribute to grouped-broadcast HW"
+    },
+    {
+      "id": "TK-MOE-01",
+      "metric": "asc_us_over_vmi_us",
+      "value": 1.039,
+      "unit": "ratio",
+      "shape": "topk T=4 E=384 K=9 g=1",
+      "source": "TileKernels-vmi/kernel_coverage.md topk_gate",
+      "interpretation": "VL64 ASC-parity control"
+    },
+    {
+      "id": "TK-MOE-02",
+      "metric": "asc_us_over_vmi_us",
+      "value": 1.347,
+      "unit": "ratio",
+      "shape": "topk T=4 E=384 K=9 g=2",
+      "source": "TileKernels-vmi/kernel_coverage.md topk_gate",
+      "interpretation": "VL packing g=2 wins; schedule/packing not Compact↔Expand"
+    },
+    {
+      "id": "TK-MOE-03",
+      "metric": "asc_us_over_vmi_us",
+      "value": 5.347,
+      "unit": "ratio",
+      "shape": "group_count T=4001 E=72 K=9",
+      "source": "TileKernels-vmi/kernel_coverage.md group_count",
+      "interpretation": "vdhist path; control only"
+    },
+    {
+      "id": "TK-SWI-01",
+      "metric": "asc_us_over_vmi_us",
+      "value": 1.683,
+      "unit": "ratio",
+      "shape": "swiglu_forward bf16 4001×3584 no psum",
+      "source": "TileKernels-vmi/kernel_coverage.md swiglu_forward",
+      "interpretation": "KeepLive/width morph OK on MVP; fused e4m3 still TODO"
+    }
+  ],
+  "calibration_rules": [
+    {
+      "rule": "keep_w_vf",
+      "reason": "per_token near-ASC does not falsify VF split cost; it shows ASC also pays. H1 still valuable for VMI materialize removal."
+    },
+    {
+      "rule": "keep_ub_brc_cheap_same_vf",
+      "reason": "P-BRC-02 and Q-VMI-02 show LSU BRC/E2B near/better than CCE when no split."
+    },
+    {
+      "rule": "prefer_brc_over_vdup_when_mem_resident",
+      "adjust": {"layout_score_weights.w_scalar_brc": 0.5, "layout_score_weights.w_vdup": 1.0},
+      "reason": "TK-MHC-01 and P-BRC-01: memory-resident scalar BRC is ASC-parity; do not force vdup."
+    },
+    {
+      "rule": "cast_back_prefer_e2b_sw",
+      "reason": "Q-VMI-03 competitive with vbrc; compiler E2B remains P0-SW before new HW."
+    },
+    {
+      "rule": "fused_vcg_bcast_illegal_on_quant",
+      "reason": "unchanged: reciprocal/encode between reduce and expand."
+    },
+    {
+      "rule": "exclude_mhc_stack_from_hw_value",
+      "reason": "TK-MHC-03 ~0.3× is schedule/stack, not grouped-broadcast asymmetry."
+    }
+  ]
+}
