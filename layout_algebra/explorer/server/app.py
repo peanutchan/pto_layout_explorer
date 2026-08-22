@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import anchors, auth, ca_jobs, compiler, dsl_compiler, exact_ca_jobs, pipeline
+from . import anchors, auth, ca_jobs, compiler, dsl_compiler, exact_ca_jobs, inference_lab, pipeline
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -204,6 +204,23 @@ def auto_infer(body: EnumerateBody) -> dict[str, Any]:
         G=body.G,
         dtype=body.dtype,
         pattern_id=body.pattern_id,
+    )
+
+
+@app.post("/api/inference_lab")
+def inference_lab_view(body: EnumerateBody) -> dict[str, Any]:
+    """Expand-site Legal tree + rooftop + residual (Q-VMI-01 first slice)."""
+    vmi = body.vmi_source
+    if not vmi.strip() and body.pattern_id:
+        pattern = pipeline.get_pattern(body.pattern_id)
+        if pattern:
+            pattern = pipeline.inject_ptoas_current(pattern)
+            vmi = pattern.get("vmi_source") or pattern.get("logical_ir") or ""
+    return inference_lab.build_inference_lab(
+        vmi,
+        pattern_id=body.pattern_id,
+        G=body.G,
+        dtype=body.dtype,
     )
 
 

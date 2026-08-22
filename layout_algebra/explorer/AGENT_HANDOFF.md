@@ -137,3 +137,47 @@ Auth is env-only. Password lives in `.explorer_auth` (gitignored).
 3. Put `P-BRC-02` next to Q-VMI-01 (same rules, different winner).
 4. Only then: `rule_proposal.v1` + human merge + corpus gate
    (E1–E3 + identity cells).
+
+---
+
+## 2026-08-22 UTC — Q-VMI-01 tree + rooftop first slice (cloud agent)
+
+Rebased onto `25edd06`. **Auth is kept.** `.env` / `.explorer_auth` are
+not in this commit. Lok's brief above is unchanged; this section only
+records the tree/rooftop files.
+
+Opening the explorer still defaults to **Q-VMI-01** (first gallery row).
+The Legal tree + rooftop card is the first screen object, above the
+4-column morph dump.
+
+| File | Why |
+|------|-----|
+| `server/inference_lab.py` (new) | Builds the Q-VMI-01 expand-site Legal tree from VMI facts + the override pick. Attaches STUB rooftop from `cost_model` / TargetCaps. Does not enumerate auto-infer schedules. |
+| `server/pipeline.py` | `analyze()` returns `inference_lab` so opening Q-VMI-01 one-clicks the lab. |
+| `server/app.py` | Adds `POST /api/inference_lab`. Still imports `auth` and mounts `BasicAuthMiddleware`. `/api/health` still reports auth status. |
+| `index.html` | Primary object is the tree + rooftop + residual. Old auto-infer / morph tables labeled secondary. Click a leaf site to jump to the VMI line. `fetch` still sends credentials and surfaces 401. |
+| `server/test_inference_lab.py` (new) | Locks the Q-VMI-01 argument: Legal `{vselr, vdup}`, e2b dead because KeepLive, splat vdup dead, pick = override `vselr`, rooftop+residual labeled STUB, expand pinned to `%scale_vec = pto.vmi.vbrc`. |
+| `README.md` (explorer + repo root) | Pointer so humans find this handoff. |
+
+Honest IR adaptation (do not “fix” back to a fake yes):
+
+- Expand **consumer** on Q-VMI-01 is `vdiv` (scale apply), not `vcgmax`.
+- Compact **producer** is `vcmax` → VPTO `vcgmax`. That is enough to
+  open `{vselr, vdup}` on the KeepLive site.
+- Lok's teaching note that grouped-source vdup is noise is the **R1
+  splat** leaf (`splat_vdup`, dead). Grouped broadcast (`vdup` /
+  `vbrc`) stays a Legal peer of `vselr` on this site; rooftop (B)
+  decides, not a new lemma.
+
+Still stubbed after this slice: rooftop totals, fatness / wide-expand
+adjust, residual (`CA − rooftop` is `null`). `vpto_cost_features` is
+not in this repo. Exact CA is not attached here.
+
+```bash
+cd layout_algebra/explorer
+./run_server.sh
+python3 -m unittest server.test_inference_lab -v
+```
+
+Do not drop auth. Do not commit secrets. Do not edit PTOAS C++ or
+promote CA wins into V2.

@@ -30,6 +30,7 @@ from cost_model import (  # type: ignore  # noqa: E402
 
 from . import ca_map  # noqa: E402
 from .factory_synopsis import factory_synopsis  # noqa: E402
+from .inference_lab import build_inference_lab  # noqa: E402
 
 # Map explorer path ids → cost_model names
 COST_ALIAS = {
@@ -701,6 +702,12 @@ def analyze(
     proven_ids = [
         p["id"] for p in pattern["paths"] if (p.get("ca_proof") or {}).get("proven")
     ]
+    inference_lab = build_inference_lab(
+        vmi,
+        pattern_id=pattern["id"],
+        G=int(pattern.get("G") or 8),
+        dtype=str(pattern.get("dtype") or "f32"),
+    )
     return {
         "pattern": pattern,
         "vars": {"m": m, "n": n, "G": pattern["G"], "dtype": pattern["dtype"]},
@@ -710,12 +717,13 @@ def analyze(
         "ca_proven_path_ids": proven_ids,
         "inferred": inferred_meta,
         "auto_infer": auto_meta,
+        "inference_lab": inference_lab,
         "path_source": "inferred_from_vmi" if inferred_meta else "catalog",
         "compile_results": compile_results,
         "note": (
-            "Paths inferred from input VMI + ISA/PTOAS rules (not hardcoded gallery). "
-            "auto_infer = Legal residency witnesses + TargetCaps argmin (L1∩L2∩L3). "
-            "Slot A = ptoas_current; B = auto champion; C = catalog champion. "
+            "Primary object is inference_lab (Legal tree + rooftop + residual) "
+            "on Q-VMI-01. Morph-path tables are secondary compiler evidence. "
+            "auto_infer = residency witnesses + TargetCaps argmin. "
             "Intent sketch ≠ compiler VPTO. Proven paths require CA evidence."
         ),
     }

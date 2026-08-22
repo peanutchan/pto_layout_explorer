@@ -92,15 +92,45 @@
   .trace-table tr.active { background:#1c2433; }
   .trace-table tr.clickable { cursor:pointer; }
   .trace-table tr.clickable:hover { background:#161e2b; }
+  .lab { border-color:#3a5080; }
+  .lab h2 .pill { margin-left:6px; }
+  .lab-layers { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 10px; }
+  .lab-layer { flex:1; min-width:180px; border:1px solid var(--line); border-radius:6px; padding:8px 10px; background:#12151c; }
+  .lab-layer b { display:block; font-size:11px; color:var(--accent); letter-spacing:.02em; }
+  .lab-arg { margin:0 0 12px; padding:10px 12px; border-left:3px solid var(--accent); background:#121826; color:var(--text); }
+  .tree { margin:0; padding-left:0; list-style:none; }
+  .tree ul { margin:4px 0 4px 18px; padding-left:12px; border-left:1px solid #3a4458; list-style:none; }
+  .tnode { margin:6px 0; }
+  .tnode .q { font-weight:600; }
+  .tnode .ans { color:var(--ok); }
+  .tnode.dead .ans { color:var(--muted); }
+  .tnode .why { color:var(--muted); font-size:12px; display:block; margin-top:2px; }
+  .leaves { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:10px; margin-top:10px; }
+  .leaf { border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:#12151c; }
+  .leaf.legal { border-color:#2a5a40; }
+  .leaf.dead { opacity:.78; }
+  .leaf.pick { border-color:var(--accent); box-shadow:0 0 0 1px #6ea8fe55; background:#182033; }
+  .leaf h3 { margin:0 0 6px; font-size:13px; display:flex; justify-content:space-between; gap:8px; align-items:center; }
+  .leaf .why { color:var(--muted); font-size:12px; margin:0 0 8px; }
+  .leaf .site { cursor:pointer; color:var(--accent); font-size:12px; }
+  .leaf .site:hover { text-decoration:underline; }
+  .terms { width:100%; margin-top:6px; }
+  .terms th, .terms td { font-size:11px; }
+  .residual { margin-top:12px; padding:10px 12px; border:1px dashed #5a4a20; border-radius:6px; background:#1a1610; }
+  .stub { color:var(--warn); font-size:10px; font-weight:700; letter-spacing:.04em; }
+  .secondary-dump { opacity:.92; }
+  .secondary-dump h2 { color:var(--muted); }
 </style>
 </head>
 <body>
 <header>
-  <h1>VF Layout Algebra Explorer</h1>
+  <h1>PTOAS inference lab <span class="pill">rule / IR design</span></h1>
   <p class="sub">
-    Edit <b>PTO DSL Python</b> first. The explorer compiles it to unified
-    <code>pto.vmi</code>, binds layout algebra to those generated ops, then shows
-    assigned VMI/VPTO evidence. Click a provenance row to jump back to DSL or VMI.
+    Argue <b>why a mapping is Legal</b> (decision tree), then score it with a
+    <b>rooftop</b>, then a <b>θ residual</b>. This is not a viewer of a lowering
+    PTOAS already picked and not a Compact→Expand→KeepLive morph dump.
+    First slice: <b>Q-VMI-01</b>. Agents refine inferences; they do not edit PTOAS C++.
+    See <code>AGENT_HANDOFF.md</code>.
   </p>
 </header>
 <main>
@@ -128,6 +158,13 @@
   </div>
   <div class="pills" id="pills"></div>
   <div class="space"><strong>Layout space:</strong> <span id="space"></span></div>
+
+  <div class="card lab" id="inferenceLabCard">
+    <h2>Expand-site inference <span class="pill ok">A Legal tree</span><span class="pill warn">B rooftop STUB</span><span class="pill warn">C residual STUB</span></h2>
+    <div class="body" id="inferenceLab">
+      <span class="note">Open <b>Q-VMI-01</b> (default) — the tree is the primary object.</span>
+    </div>
+  </div>
 
   <div class="pipeline4">
     <div class="card">
@@ -263,8 +300,8 @@
     </div>
   </div>
 
-  <div class="card">
-    <h2>Auto layout inference <span class="note" style="font-weight:400">· Legal witnesses → TargetCaps argmin</span></h2>
+  <div class="card secondary-dump">
+    <h2>Secondary · auto layout inference <span class="note" style="font-weight:400">· morph-string dump, not the argument</span></h2>
     <div class="body">
       <div class="row" style="margin-bottom:8px;gap:8px;align-items:center">
         <button id="btnAutoInfer" class="primary">Run auto infer</button>
@@ -281,8 +318,8 @@
     </div>
   </div>
 
-  <div class="card">
-    <h2>Inferred Legal transform space <span class="note" style="font-weight:400">· from VMI + rules, not hardcoded cases</span></h2>
+  <div class="card secondary-dump">
+    <h2>Secondary · inferred morph catalog <span class="note" style="font-weight:400">· do not treat as the Legal tree</span></h2>
     <div class="body" style="max-height:320px;overflow:auto">
       <table>
         <thead><tr><th>Path</th><th>Morphs</th><th>Status</th><th>Cost</th><th>CA proof</th></tr></thead>
@@ -875,7 +912,106 @@ async function analyze() {
   renderAlgebraPicker(p, data.cost_model_best_id || state.slots[1]);
   renderCompare(p);
   renderAutoInfer(data.auto_infer);
+  renderInferenceLab(data.inference_lab, data.pattern?.id);
   emitCurrent();
+}
+
+function renderTreeNode(node) {
+  if (!node) return '';
+  const dead = node.taken === false;
+  const kids = (node.children || []).map(renderTreeNode).join('');
+  const leafHint = (node.leaf_ids || []).length
+    ? ` <span class="note">→ ${(node.leaf_ids || []).join(', ')}</span>`
+    : '';
+  return `<li class="tnode${dead ? ' dead' : ''}">` +
+    `<span class="q">${escHtml(node.question)}</span> ` +
+    `<span class="ans">${escHtml(node.answer)}</span>${leafHint}` +
+    (node.why ? `<span class="why">${escHtml(node.why)}</span>` : '') +
+    (kids ? `<ul class="tree">${kids}</ul>` : '') +
+    `</li>`;
+}
+
+function renderLeafCard(leaf) {
+  const cls = ['leaf', leaf.legal ? 'legal' : 'dead', leaf.ptoas_pick ? 'pick' : '']
+    .filter(Boolean).join(' ');
+  const site = leaf.site;
+  const siteHtml = site
+    ? `<div class="site" data-vmi-line="${site.line || ''}" title="jump to VMI">` +
+      `site ${escHtml(site.op || '')} ${escHtml(site.ssa || '')}` +
+      (site.line ? ` · L${site.line}` : '') +
+      `</div>`
+    : '<div class="note">no VMI pin</div>';
+  const terms = (leaf.rooftop?.terms || []);
+  const termRows = terms.map(t =>
+    `<tr><td>${escHtml(t.name)}</td><td>${Number(t.value).toFixed(2)}</td>` +
+    `<td>${escHtml(t.unit)}</td><td class="note">${escHtml(t.note)}</td></tr>`
+  ).join('');
+  const rooftop = leaf.legal
+    ? `<div><span class="stub">STUB</span> rooftop total ` +
+      `<b>${leaf.rooftop?.total == null ? '—' : Number(leaf.rooftop.total).toFixed(2)}</b></div>` +
+      (termRows
+        ? `<table class="terms"><thead><tr><th>term</th><th>val</th><th></th><th>why</th></tr></thead>` +
+          `<tbody>${termRows}</tbody></table>`
+        : '')
+    : '';
+  const pick = leaf.ptoas_pick ? '<span class="pill ok">PTOAS pick</span>' : '';
+  const status = leaf.legal ? '<span class="pill ok">Legal</span>' : '<span class="pill">dead</span>';
+  return `<article class="${cls}" data-leaf="${escHtml(leaf.id)}">` +
+    `<h3><span>${escHtml(leaf.label)}</span><span>${status}${pick}</span></h3>` +
+    `<p class="why">${escHtml(leaf.why)}</p>` +
+    siteHtml + rooftop +
+    `</article>`;
+}
+
+function renderInferenceLab(lab, patternId) {
+  const host = document.getElementById('inferenceLab');
+  if (!host) return;
+  if (!lab) {
+    host.innerHTML = '<span class="note">no inference_lab payload</span>';
+    return;
+  }
+  if (!lab.ok || !lab.supported) {
+    host.innerHTML =
+      `<p class="note">${escHtml(lab.note || 'First slice is Q-VMI-01 only.')}</p>` +
+      `<p class="note">Switch the template to <b>Q-VMI-01</b> for the Legal tree + rooftop.</p>`;
+    return;
+  }
+  const layers = lab.layers || {};
+  const pick = lab.pick || {};
+  const residual = lab.residual || {};
+  const site = lab.site?.expand;
+  const siteLine = site?.line ? ` · expand L${site.line} ${site.ssa || ''}` : '';
+  host.innerHTML = `
+    <div class="lab-layers">
+      <div class="lab-layer"><b>A · Legal</b>${escHtml(layers.A || '')}</div>
+      <div class="lab-layer"><b>B · Rooftop</b>${escHtml(layers.B || '')}</div>
+      <div class="lab-layer"><b>C · Residual</b>${escHtml(layers.C || '')}</div>
+    </div>
+    <p class="lab-arg">${escHtml(lab.argument || '')}</p>
+    <div class="note" style="margin-bottom:8px">
+      ${escHtml(patternId || lab.pattern_id)} · pick
+      <b>${escHtml(pick.leaf_id || '—')}</b>
+      (${escHtml(pick.source || '')}${siteLine})
+      · ${escHtml(lab.stub_banner || '')}
+    </div>
+    <ul class="tree">${renderTreeNode(lab.tree)}</ul>
+    <div class="leaves">${(lab.leaves || []).map(renderLeafCard).join('')}</div>
+    <div class="residual">
+      <div><span class="stub">STUB</span> residual under PTOAS pick
+        <b>${escHtml(residual.pick_leaf || pick.leaf_id || '—')}</b></div>
+      <div class="note">rooftop(pick)=${residual.pick_rooftop == null ? '—' : Number(residual.pick_rooftop).toFixed(2)}
+        · rooftop best=${escHtml(residual.rooftop_best_leaf || '—')}
+        (${residual.rooftop_best_total == null ? '—' : Number(residual.rooftop_best_total).toFixed(2)})
+        · Exact CA=${residual.exact_ca == null ? 'not wired' : residual.exact_ca}</div>
+      <div class="note">${escHtml(residual.note || '')}</div>
+    </div>
+  `;
+  host.querySelectorAll('.site[data-vmi-line]').forEach(el => {
+    el.addEventListener('click', () => {
+      const line = +el.getAttribute('data-vmi-line');
+      if (line) jumpToVmiLine(line);
+    });
+  });
 }
 
 function renderAutoInfer(auto) {
