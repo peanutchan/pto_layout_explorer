@@ -11,11 +11,12 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import anchors, ca_jobs, compiler, dsl_compiler, exact_ca_jobs, pipeline
+from . import anchors, auth, ca_jobs, compiler, dsl_compiler, exact_ca_jobs, pipeline
 
 ROOT = Path(__file__).resolve().parents[1]
 
 app = FastAPI(title="VF Layout Algebra Explorer", version="0.1.0")
+app.add_middleware(auth.BasicAuthMiddleware)
 
 
 class AnalyzeBody(BaseModel):
@@ -133,6 +134,7 @@ def health() -> dict[str, Any]:
         "ok": True,
         "ptoas": str(pipeline.find_ptoas_bin()) if pipeline.find_ptoas_bin() else None,
         "patterns": pipeline.PATTERNS_PATH.exists(),
+        **auth.auth_status_payload(),
     }
 
 

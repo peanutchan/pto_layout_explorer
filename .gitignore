@@ -15,3 +15,6 @@ layout_algebra/heatmaps/exact_ca/
 .idea/
 .vscode/
 *.swp
+
+.env
+.explorer_auth

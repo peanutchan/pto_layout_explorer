@@ -742,7 +742,10 @@ async function refreshAnchors() {
 }
 
 async function api(path, opts) {
-  const r = await fetch(path, opts);
+  const r = await fetch(path, { credentials: 'same-origin', ...(opts || {}) });
+  if (r.status === 401) {
+    throw new Error('Unauthorized — refresh the page and sign in (HTTP Basic).');
+  }
   if (!r.ok) {
     const body = await r.text();
     throw new Error(`${r.status} ${path}: ${body.slice(0, 400)}`);
