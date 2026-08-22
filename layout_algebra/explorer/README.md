@@ -2,6 +2,11 @@
 
 Compiler-Explorer–style tool for VF layout algebra + CA.
 
+**Next-agent / rule-lab handoff:** [`AGENT_HANDOFF.md`](AGENT_HANDOFF.md).
+Q-VMI-01 now opens as a **PTOAS inference lab** (Legal decision tree + rooftop +
+θ residual), not as a Compact→Expand→KeepLive morph dump. The 4-column viewer
+and auto-infer tables are still there as secondary compiler evidence.
+
 ## Mental model (read this first)
 
 | Layer | What it is | What it is *not* |
@@ -202,6 +207,7 @@ python3 cli.py proof --refresh
 
 ## API
 
+- `POST /api/inference_lab` — Q-VMI-01 Legal tree + STUB rooftop + residual
 - `GET /api/templates`
 - `POST /api/analyze` (includes `ca_proof` per path + `ca_proven_path_ids`)
 - `POST /api/validate`

@@ -4,6 +4,9 @@ Compiler-Explorer–style UI for Ascend **VF layout algebra**: editable PTO DSL 
 generated VMI → layout algebra / auto infer → assigned VMI + expanded VPTO,
 with CA evidence hooks.
 
+Q-VMI-01 opens as a **PTOAS inference lab** (Legal tree + rooftop). Next-agent
+handoff: [`layout_algebra/explorer/AGENT_HANDOFF.md`](layout_algebra/explorer/AGENT_HANDOFF.md).
+
 Repo: [peanutchan/pto_layout_explorer](https://github.com/peanutchan/pto_layout_explorer)
 
 ## Layout
