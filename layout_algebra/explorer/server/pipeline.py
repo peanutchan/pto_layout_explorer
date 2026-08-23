@@ -31,6 +31,7 @@ from cost_model import (  # type: ignore  # noqa: E402
 from . import ca_map  # noqa: E402
 from .factory_synopsis import factory_synopsis  # noqa: E402
 from .inference_lab import build_inference_lab  # noqa: E402
+from .l0_corpus import expand_l0_ids, l0_stub_pattern  # noqa: E402
 
 # Map explorer path ids → cost_model names
 COST_ALIAS = {
@@ -84,7 +85,8 @@ def get_pattern(pattern_id: str) -> dict[str, Any] | None:
     for p in load_patterns()["patterns"]:
         if p["id"] == pattern_id:
             return deepcopy(p)
-    return None
+    stub = l0_stub_pattern(pattern_id)
+    return deepcopy(stub) if stub else None
 
 
 def inject_ptoas_current(pattern: dict[str, Any]) -> dict[str, Any]:
@@ -357,6 +359,8 @@ def mi_from_morphs(morphs: list[str]) -> str:
 
 def list_templates() -> list[dict[str, Any]]:
     out = []
+    l0_ids = expand_l0_ids()
+    l0_set = set(l0_ids)
     for p in load_patterns()["patterns"]:
         p = inject_ptoas_current(p)
         legal = [
@@ -385,6 +389,36 @@ def list_templates() -> list[dict[str, Any]]:
                 "has_vmi_fixture": vmi_path.exists(),
                 "source_kind": p.get("source_kind") or "",
                 "corpus": "gallery",
+                "l0_locked": p["id"] in l0_set,
+                "fixture_missing": not vmi_path.exists(),
+            }
+        )
+    seen = {t["id"] for t in out}
+    for bid in l0_ids:
+        if bid in seen:
+            continue
+        stub = l0_stub_pattern(bid)
+        if not stub:
+            continue
+        out.append(
+            {
+                "id": stub["id"],
+                "title": stub["title"],
+                "family": stub["family"],
+                "rules": stub["rules"],
+                "dtype": stub["dtype"],
+                "G": stub["G"],
+                "layout_space": stub["layout_space"],
+                "n_paths": 0,
+                "n_legal": 0,
+                "cost_model_best_id": None,
+                "default_slots": [],
+                "has_dsl": False,
+                "has_vmi_fixture": False,
+                "source_kind": "l0_locked",
+                "corpus": "l0_locked",
+                "l0_locked": True,
+                "fixture_missing": True,
             }
         )
     return out

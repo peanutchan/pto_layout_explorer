@@ -221,3 +221,19 @@ Two user-facing Explorer bugs after the Q-VMI-01 inference-lab slice:
 cd layout_algebra/explorer
 python3 -m unittest server.test_inference_lab server.test_demo_corpus -v
 ```
+
+### Follow-up (same day): L0 locked IDs *are* the “31 demo” catalog
+
+Lok’s “31 demo” is the L0 locked set in `verification_matrix.json` (not a
+missing 31-file). `gen_l0_worksheets.expand_ids` expands `Q-CI-CAST-*x16` to
+**57** IDs. Gallery `patterns.json` only kept 11 of those (plus extra
+`TK-MHC-RED-01`). The picker now lists **gallery fixtures + every L0 ID**.
+IDs without `templates/*.pto` stay selectable: analyze returns a
+`fixture_missing` lab (page does not break). No invented IDs.
+
+| File | Why |
+|------|-----|
+| `server/l0_corpus.py` (new) | Same CAST expansion as `gen_l0_worksheets.py`. |
+| `server/pipeline.py` | `get_pattern` / `list_templates` include L0 stubs. |
+| `server/inference_lab.py` | Empty VMI + L0 id → supported `l0_locked` tree. |
+| `index.html` | Second optgroup: L0 locked, no fixture. |

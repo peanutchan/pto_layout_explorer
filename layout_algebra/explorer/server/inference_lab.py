@@ -34,6 +34,7 @@ from cost_model import load_caps, score_group_expand  # type: ignore  # noqa: E4
 
 from .anchors import _scan_sites
 from .enumerate import VMIFacts, analyze_vmi
+from .l0_corpus import is_l0_id
 
 EXPLORER_ROOT = Path(__file__).resolve().parents[1]
 LAYOUT_ROOT = EXPLORER_ROOT.parent
@@ -656,6 +657,82 @@ def build_inference_lab(
     )
 
 
+def _missing_fixture_lab(pattern_id: str) -> dict[str, Any]:
+    """L0 locked ID with no .pto in this snapshot — listable, not a crash."""
+    tree = TreeNode(
+        id="obligation",
+        question="Layout obligation?",
+        answer="fixture missing",
+        taken=False,
+        why=(
+            f"{pattern_id} is an L0 locked ID from verification_matrix.json. "
+            "This explorer snapshot has no templates/*.pto for it, so there is "
+            "no VMI to infer from. Not a Q-VMI-01-only dead end."
+        ),
+        leaf_ids=["fixture_missing"],
+    )
+    leaf = {
+        "id": "fixture_missing",
+        "label": "L0 locked · no .pto fixture",
+        "legal": False,
+        "why": (
+            "Catalog-only row. Analyze cannot invent IR. Open a gallery "
+            "fixture (has templates/*.pto) or add the missing VMI."
+        ),
+        "isa_hint": "none",
+        "site": None,
+        "rooftop": {"stub": True, "total": None, "terms": []},
+        "ptoas_pick": False,
+    }
+    return {
+        "ok": True,
+        "supported": True,
+        "pattern_id": pattern_id,
+        "slice": "l0_locked",
+        "layers": _layers_doc(),
+        "argument": (
+            f"{pattern_id} is in the L0 locked catalog. No .pto / PTO DSL "
+            "fixture is in this repo, so the lab is a fixture-missing tree, "
+            "not an empty Q-VMI-01-only page."
+        ),
+        "facts": {
+            "fixture_missing": True,
+            "obligation": "fixture missing",
+            "primary_G": None,
+            "dtype": None,
+        },
+        "site": {"expand": None, "compact_producer": None, "compact_store": None, "consumers": []},
+        "tree": asdict(tree),
+        "leaves": [leaf],
+        "pick": {
+            "source": "l0_catalog",
+            "leaf_id": "fixture_missing",
+            "label": leaf["label"],
+            "highlighted": False,
+            "note": "No PTOAS pick — fixture is not in this snapshot.",
+        },
+        "residual": {
+            "stub": True,
+            "label": "θ residual (CA − rooftop)",
+            "value": None,
+            "unit": "cyc",
+            "pick_leaf": None,
+            "pick_rooftop": None,
+            "rooftop_best_leaf": None,
+            "rooftop_best_total": None,
+            "exact_ca": None,
+            "note": "No VMI — residual not applicable.",
+        },
+        "catalog_soft_scores": {},
+        "cost_K": None,
+        "stub_banner": "L0 catalog row. Fixture missing in this explorer snapshot.",
+        "note": (
+            "L0 locked ID listed from verification_matrix.json. "
+            "fixture_missing — page stays usable."
+        ),
+    }
+
+
 def _empty_lab(pattern_id: str, note: str, *, slice_name: str = "generic") -> dict[str, Any]:
     return {
         "ok": False,
@@ -859,6 +936,8 @@ def _build_generic_lab(
 ) -> dict[str, Any]:
     """Generic Legal tree from fixture VMI + auto_infer. No Q-VMI-01 requirement."""
     if not (vmi_source or "").strip():
+        if is_l0_id(pattern_id):
+            return _missing_fixture_lab(pattern_id)
         return _empty_lab(
             pattern_id,
             "No VMI to analyze. Load the .pto fixture or compile PTO DSL.",

@@ -141,13 +141,20 @@ def health() -> dict[str, Any]:
 @app.get("/api/templates")
 def templates() -> dict[str, Any]:
     rows = pipeline.list_templates()
+    gallery = [t for t in rows if t.get("corpus") == "gallery"]
+    l0 = [t for t in rows if t.get("l0_locked")]
     return {
         "templates": rows,
-        "corpus": "gallery",
+        "corpus": "gallery+l0",
         "corpus_count": len(rows),
+        "gallery_count": len(gallery),
+        "l0_count": len(l0),
         "corpus_note": (
-            "No 31-demo list lives in this repo. The picker is the gallery "
-            f"fixture corpus ({len(rows)} patterns with templates/*.pto)."
+            "Lok's “31 demo” is the L0 locked catalog in "
+            "verification_matrix.json (57 IDs after CAST×16, same expansion "
+            f"as gen_l0_worksheets). Picker = {len(gallery)} gallery fixtures "
+            f"+ {len(rows) - len(gallery)} L0-only rows (fixture missing). "
+            "No invented IDs."
         ),
     }
 

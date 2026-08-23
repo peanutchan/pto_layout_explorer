@@ -804,19 +804,31 @@ async function loadTemplates() {
   const data = await api('/api/templates');
   const sel = document.getElementById('bench');
   sel.innerHTML = '';
-  const count = data.corpus_count || (data.templates || []).length;
-  const group = document.createElement('optgroup');
-  group.label = `Gallery fixtures (${count})`;
-  (data.templates || []).forEach(t => {
-    const o = document.createElement('option');
-    o.value = t.id;
-    o.textContent = `${t.id} — ${t.title}${t.has_dsl ? ' · PTO DSL' : ' · VMI fixture only'}`;
-    group.appendChild(o);
-  });
-  sel.appendChild(group);
+  const templates = data.templates || [];
+  const gallery = templates.filter(t => t.corpus === 'gallery');
+  const l0only = templates.filter(t => t.corpus === 'l0_locked');
+  function addGroup(label, rows) {
+    if (!rows.length) return;
+    const group = document.createElement('optgroup');
+    group.label = label;
+    rows.forEach(t => {
+      const o = document.createElement('option');
+      o.value = t.id;
+      const kind = t.has_dsl
+        ? 'PTO DSL'
+        : (t.has_vmi_fixture ? 'VMI fixture' : 'fixture missing');
+      o.textContent = `${t.id} — ${t.title} · ${kind}`;
+      group.appendChild(o);
+    });
+    sel.appendChild(group);
+  }
+  addGroup(`Gallery fixtures (${gallery.length})`, gallery);
+  addGroup(`L0 locked, no fixture (${l0only.length})`, l0only);
   const note = document.getElementById('benchCorpusNote');
   if (note) {
-    note.textContent = `· ${count} analyzable demos`;
+    const nGallery = data.gallery_count || gallery.length;
+    const nL0 = data.l0_count || (gallery.filter(t => t.l0_locked).length + l0only.length);
+    note.textContent = `· ${nGallery} fixtures · ${nL0} L0 locked`;
   }
   const h = await api('/api/health');
   document.getElementById('health').textContent = h.ok ? 'ok' : 'down';
