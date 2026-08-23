@@ -207,7 +207,8 @@ python3 cli.py proof --refresh
 
 ## API
 
-- `POST /api/inference_lab` — Q-VMI-01 Legal tree + STUB rooftop + residual
+- `POST /api/inference_lab` — Q-VMI-01 expand-site tree, or a generic per-pattern tree from the `.pto` fixture / auto_infer
+- `GET /api/templates` — gallery fixture corpus (11 analyzable demos; no 31-row list in this repo)
 - `GET /api/templates`
 - `POST /api/analyze` (includes `ca_proof` per path + `ca_proven_path_ids`)
 - `POST /api/validate`

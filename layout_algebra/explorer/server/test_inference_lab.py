@@ -23,11 +23,14 @@ class InferenceLabQVMI01Test(unittest.TestCase):
         self.assertTrue(self.lab["supported"])
         self.assertEqual(self.lab["pattern_id"], "Q-VMI-01")
 
-    def test_other_fixture_is_not_this_slice(self) -> None:
+    def test_other_fixture_is_generic_not_qvmi01_only(self) -> None:
         other = build_inference_lab(self.vmi, pattern_id="P-BRC-02")
-        self.assertFalse(other["ok"])
-        self.assertFalse(other["supported"])
-        self.assertIn("Q-VMI-01", other["note"])
+        self.assertTrue(other["ok"])
+        self.assertTrue(other["supported"])
+        self.assertEqual(other["slice"], "generic")
+        self.assertNotIn("First slice is Q-VMI-01 only", other.get("note") or "")
+        leaf_ids = [lf["id"] for lf in other["leaves"]]
+        self.assertNotEqual(leaf_ids, ["vselr", "vdup", "e2b", "splat_vdup"])
 
     def test_expand_needed_and_compact_group_source(self) -> None:
         facts = self.lab["facts"]

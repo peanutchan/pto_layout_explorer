@@ -12,7 +12,9 @@ Three layers (never smash into one Compact→Expand→KeepLive string):
 KeepLive is the *absence* of a Materialize rewrite, not a token agents author.
 Layout algebra (Layout : Coord → Index) stays the V1 verifier elsewhere.
 
-First slice is designed around Q-VMI-01 (grouped expand after vcmax→vcgmax).
+Q-VMI-01 keeps the specialized expand-site tree (grouped expand after
+vcmax→vcgmax). Every other gallery fixture gets a generic per-pattern tree
+from VMI facts + auto_infer / expand site — not the vselr/vdup story.
 Numbers attached to leaves are labeled STUB until Exact CA is wired here.
 """
 
@@ -31,6 +33,7 @@ if str(_SCRIPTS) not in sys.path:
 from cost_model import load_caps, score_group_expand  # type: ignore  # noqa: E402
 
 from .anchors import _scan_sites
+from .auto_infer import auto_infer_layout
 from .enumerate import VMIFacts, analyze_vmi
 
 EXPLORER_ROOT = Path(__file__).resolve().parents[1]
@@ -634,27 +637,368 @@ def build_inference_lab(
     G: int | None = None,
     dtype: str | None = None,
     caps_path: Path | None = None,
+    auto_infer: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Build the Q-VMI-01 expand-site lab. Other fixtures get a pointer, not a fake tree."""
-    facts = analyze_vmi(vmi_source or "")
+    """Q-VMI-01 expand-site lab, or a generic per-pattern tree from VMI facts."""
+    if pattern_id == "Q-VMI-01":
+        return _build_qvmi01_lab(
+            vmi_source,
+            pattern_id=pattern_id,
+            G=G,
+            dtype=dtype,
+            caps_path=caps_path,
+        )
+    return _build_generic_lab(
+        vmi_source,
+        pattern_id=pattern_id,
+        G=G,
+        dtype=dtype,
+        auto_infer=auto_infer,
+    )
+
+
+def _empty_lab(pattern_id: str, note: str, *, slice_name: str = "generic") -> dict[str, Any]:
+    return {
+        "ok": False,
+        "supported": False,
+        "pattern_id": pattern_id,
+        "slice": slice_name,
+        "layers": _layers_doc(),
+        "note": note,
+    }
+
+
+def _obligation_label(facts: VMIFacts, ctx: dict[str, Any]) -> str:
+    bits: list[str] = []
+    if ctx.get("expand_needed") or facts.needs_expand:
+        bits.append(f"expand(G={ctx.get('G') or facts.primary_G or '?'})")
+    if facts.has_deintlv or facts.has_intlv:
+        bits.append("intlv/deintlv")
+    if facts.needs_pack:
+        bits.append("pack")
+    if facts.has_vsstb:
+        bits.append("nz")
+    return " → ".join(bits) if bits else "identity / as-is"
+
+
+def _candidate_why(cand: dict[str, Any]) -> str:
+    notes = [n for n in (cand.get("notes") or []) if n]
+    detail = str(cand.get("cost_detail") or "").strip()
+    parts = [*notes]
+    if detail and detail not in parts:
+        parts.append(detail)
+    if parts:
+        return "; ".join(parts)
+    if cand.get("status") == "legal":
+        return "Legal auto_infer witness on this VMI (not a Q-VMI-01 vselr/vdup leaf)."
+    return f"Witness status={cand.get('status') or 'unknown'}."
+
+
+def _leaves_from_auto_infer(
+    candidates: list[dict[str, Any]],
+    expand_pin: SitePin | None,
+) -> list[dict[str, Any]]:
+    leaves: list[dict[str, Any]] = []
+    for cand in candidates:
+        expand_kind = str(cand.get("expand_kind") or "none")
+        pin = expand_pin if expand_kind not in ("", "none") else None
+        score = cand.get("score")
+        terms = []
+        if score is not None:
+            terms.append(
+                {
+                    "name": "auto_infer_score",
+                    "value": float(score),
+                    "unit": "soft",
+                    "note": str(cand.get("cost_detail") or "TargetCaps witness score (STUB)"),
+                    "stub": True,
+                }
+            )
+        leaves.append(
+            {
+                "id": cand.get("id") or "witness",
+                "label": cand.get("label") or cand.get("id") or "witness",
+                "legal": bool(cand.get("status") == "legal" and cand.get("applyable", True)),
+                "why": _candidate_why(cand),
+                "isa_hint": cand.get("preferred_expand") or expand_kind,
+                "site": asdict(pin) if pin else None,
+                "rooftop": {
+                    "stub": True,
+                    "total": float(score) if score is not None else None,
+                    "terms": terms,
+                },
+                "ptoas_pick": bool(cand.get("selected")),
+            }
+        )
+    return leaves
+
+
+def _identity_leaf() -> dict[str, Any]:
+    return {
+        "id": "auto_identity",
+        "label": "KeepLive (no layout obligation)",
+        "legal": True,
+        "why": (
+            "No compact/expand obligation on this VMI. Identity / KeepLive is "
+            "the Legal tree — not the Q-VMI-01 vselr/vdup expand-site story."
+        ),
+        "isa_hint": "none",
+        "site": None,
+        "rooftop": {
+            "stub": True,
+            "total": 0.0,
+            "terms": [
+                {
+                    "name": "identity",
+                    "value": 0.0,
+                    "unit": "soft",
+                    "note": "No expand-site rooftop; as-is KeepLive (STUB)",
+                    "stub": True,
+                }
+            ],
+        },
+        "ptoas_pick": True,
+    }
+
+
+def _build_generic_tree(
+    ctx: dict[str, Any],
+    facts: VMIFacts,
+    champion: dict[str, Any] | None,
+    leaves: list[dict[str, Any]],
+) -> TreeNode:
+    live_ids = [lf["id"] for lf in leaves if lf.get("legal")]
+    legal_node = TreeNode(
+        id="legal_witnesses",
+        question="Legal witnesses on this VMI?",
+        answer=", ".join(live_ids) or "none",
+        taken=True,
+        why=(
+            "Witnesses come from auto_infer / VMI facts. This is not the "
+            "Q-VMI-01 {vselr, vdup} catalog."
+        ),
+        leaf_ids=live_ids,
+    )
+    champ_id = (champion or {}).get("id")
+    champ_node = TreeNode(
+        id="champion",
+        question="Soft-cost champion (auto_infer)?",
+        answer=str(champ_id or "none"),
+        taken=bool(champ_id),
+        why=(
+            (champion or {}).get("cost_detail")
+            or "No legal scored witness; identity / facts only."
+        ),
+        leaf_ids=[champ_id] if champ_id else [],
+        children=[legal_node],
+    )
+    obligation = _obligation_label(facts, ctx)
+    if ctx.get("expand_needed") or facts.needs_expand:
+        source_kind: SourceKind = ctx["source_kind"]
+        source_node = TreeNode(
+            id="source_kind",
+            question="Source kind?",
+            answer=str(source_kind),
+            taken=source_kind != "unknown",
+            why="Detected from VMI compact/expand sites on this fixture.",
+            children=[champ_node],
+        )
+        return TreeNode(
+            id="obligation",
+            question="Layout obligation?",
+            answer=obligation,
+            taken=True,
+            why=(
+                f"Expand site detected on this pattern (G={ctx.get('G') or facts.primary_G}). "
+                "Generic tree — do not reuse the Q-VMI-01 vselr/vdup argument."
+            ),
+            children=[source_node],
+        )
+    return TreeNode(
+        id="obligation",
+        question="Layout obligation?",
+        answer=obligation,
+        taken=True,
+        why=(
+            "No compact→wide expand site. Per-pattern facts + auto_infer; "
+            "not the Q-VMI-01 expand-site slice."
+        ),
+        children=[champ_node],
+    )
+
+
+def _generic_argument(
+    pattern_id: str,
+    facts: VMIFacts,
+    ctx: dict[str, Any],
+    champion: dict[str, Any] | None,
+    legal_live: list[dict[str, Any]],
+) -> str:
+    obligation = _obligation_label(facts, ctx)
+    champ = (champion or {}).get("id") or "none"
+    legal_names = ", ".join(lf["id"] for lf in legal_live) or "none"
+    expand = ctx.get("expand") or {}
+    site = ""
+    if expand:
+        site = f" Expand pinned to {expand.get('ssa') or ''} {expand.get('op') or ''}".rstrip()
+    return (
+        f"{pattern_id}: layout obligation is {obligation}. "
+        f"Legal witnesses {{{legal_names}}}; auto_infer champion is {champ}."
+        f"{site} "
+        "This is a per-pattern tree from the .pto / compiled VMI, not the "
+        "Q-VMI-01 vselr/vdup KeepLive story."
+    )
+
+
+def _build_generic_lab(
+    vmi_source: str,
+    *,
+    pattern_id: str,
+    G: int | None,
+    dtype: str | None,
+    auto_infer: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Generic Legal tree from fixture VMI + auto_infer. No Q-VMI-01 requirement."""
+    if not (vmi_source or "").strip():
+        return _empty_lab(
+            pattern_id,
+            "No VMI to analyze. Load the .pto fixture or compile PTO DSL.",
+        )
+    facts = analyze_vmi(vmi_source)
     g = G or facts.primary_G or 8
     dt = dtype or facts.dtype_hint or "f32"
-    first_slice = pattern_id == "Q-VMI-01"
-
-    if not first_slice:
-        return {
-            "ok": False,
-            "supported": False,
-            "pattern_id": pattern_id,
-            "slice": "Q-VMI-01",
-            "layers": _layers_doc(),
+    ctx = _detect_expand_site(vmi_source, facts)
+    inferred = auto_infer or auto_infer_layout(
+        vmi_source,
+        G=int(g),
+        dtype=str(dt),
+        pattern_id=pattern_id,
+    )
+    champion = inferred.get("champion")
+    candidates = list(inferred.get("candidates") or [])
+    expand_pin = _site_pin(ctx.get("expand"), "expand_site")
+    leaves = _leaves_from_auto_infer(candidates, expand_pin)
+    if not leaves:
+        leaves = [_identity_leaf()]
+        if not champion:
+            champion = {
+                "id": "auto_identity",
+                "label": "KeepLive (no layout obligation)",
+                "residency": "keeplive",
+                "cost_detail": "identity / as-is",
+            }
+    tree = _build_generic_tree(ctx, facts, champion, leaves)
+    legal_live = [lf for lf in leaves if lf.get("legal")]
+    pick_leaf = next((lf for lf in leaves if lf.get("ptoas_pick")), None)
+    if pick_leaf is None and legal_live:
+        pick_leaf = legal_live[0]
+    rooftop_best = None
+    scored = [lf for lf in legal_live if lf.get("rooftop", {}).get("total") is not None]
+    if scored:
+        rooftop_best = min(scored, key=lambda lf: float(lf["rooftop"]["total"]))
+    residual = {
+        "stub": True,
+        "label": "θ residual (CA − rooftop)",
+        "value": None,
+        "unit": "cyc",
+        "pick_leaf": pick_leaf["id"] if pick_leaf else None,
+        "pick_rooftop": (pick_leaf or {}).get("rooftop", {}).get("total") if pick_leaf else None,
+        "rooftop_best_leaf": rooftop_best["id"] if rooftop_best else None,
+        "rooftop_best_total": (rooftop_best or {}).get("rooftop", {}).get("total")
+        if rooftop_best
+        else None,
+        "exact_ca": None,
+        "note": (
+            "STUB: generic fixture lab. Exact CA is not wired. A later mismatch "
+            "is calibration, not a new V2 atom."
+        ),
+    }
+    pick_src = "auto_infer" if inferred.get("champion_id") else "facts"
+    return {
+        "ok": True,
+        "supported": True,
+        "pattern_id": pattern_id,
+        "slice": "generic",
+        "layers": _layers_doc(),
+        "argument": _generic_argument(pattern_id, facts, ctx, champion, legal_live),
+        "facts": {
+            "groups": facts.groups,
+            "primary_G": g,
+            "dtype": dt,
+            "has_group_reduce": facts.has_group_reduce,
+            "has_group_store": facts.has_group_store,
+            "has_group_vbrc": facts.has_group_vbrc,
+            "needs_expand": facts.needs_expand,
+            "needs_pack": facts.needs_pack,
+            "has_deintlv": facts.has_deintlv,
+            "has_intlv": facts.has_intlv,
+            "has_vsstb": facts.has_vsstb,
+            "source_kind": ctx["source_kind"],
+            "expand_needed": ctx["expand_needed"],
+            "producer_is_grouped_reduce": ctx["producer_is_grouped_reduce"],
+            "consumer_is_vcgmax": ctx["consumer_is_vcgmax"],
+            "consumer_ops": ctx["consumer_ops"],
+            "compact_vl": ctx["compact_vl"],
+            "expanded_vl": ctx["expanded_vl"],
+            "residency": (champion or {}).get("residency") or "keeplive",
+            "obligation": _obligation_label(facts, ctx),
+        },
+        "site": {
+            "expand": asdict(p) if (p := _site_pin(ctx["expand"], "expand_site")) else None,
+            "compact_producer": asdict(p)
+            if (p := _site_pin(ctx["compact"], "compact_reduce"))
+            else None,
+            "compact_store": asdict(p)
+            if (p := _site_pin(ctx["store"], "compact_store"))
+            else None,
+            "consumers": [asdict(c) for c in ctx["consumers"]],
+        },
+        "tree": asdict(tree),
+        "leaves": leaves,
+        "pick": {
+            "source": pick_src,
+            "leaf_id": pick_leaf["id"] if pick_leaf else None,
+            "label": pick_leaf["label"] if pick_leaf else None,
+            "highlighted": True,
+            "preferred_expand": (champion or {}).get("preferred_expand"),
+            "residency": (champion or {}).get("residency"),
             "note": (
-                "First slice is Q-VMI-01 only. Open that fixture for the "
-                "expand-site Legal tree + rooftop. Do not treat other templates "
-                "as designed rule-lab cases yet (next: P-BRC-02)."
+                "Generic pick is the auto_infer champion (or identity) for this "
+                "fixture. Not a designed Q-VMI-01 override."
             ),
-        }
+        },
+        "residual": residual,
+        "catalog_soft_scores": {},
+        "cost_K": None,
+        "stub_banner": (
+            "Generic per-pattern tree. Rooftop totals are STUB auto_infer / "
+            "TargetCaps scores, not Exact CA, and not the Q-VMI-01 rooftop."
+        ),
+        "note": (
+            "Generic inference_lab from the .pto fixture (or compiled VMI). "
+            "Q-VMI-01 keeps the specialized expand-site tree."
+        ),
+    }
 
+
+def _build_qvmi01_lab(
+    vmi_source: str,
+    *,
+    pattern_id: str,
+    G: int | None,
+    dtype: str | None,
+    caps_path: Path | None,
+) -> dict[str, Any]:
+    """Specialized Q-VMI-01 expand-site Legal tree + rooftop. Keep this slice."""
+    if not (vmi_source or "").strip():
+        return _empty_lab(
+            pattern_id,
+            "No VMI to analyze for Q-VMI-01. Compile PTO DSL or load the .pto fixture.",
+            slice_name="Q-VMI-01",
+        )
+    facts = analyze_vmi(vmi_source)
+    g = G or facts.primary_G or 8
+    dt = dtype or facts.dtype_hint or "f32"
     ctx = _detect_expand_site(vmi_source or "", facts)
     pick = load_fixture_pick(pattern_id) or {
         "source": "missing_override",

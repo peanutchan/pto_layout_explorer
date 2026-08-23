@@ -140,7 +140,16 @@ def health() -> dict[str, Any]:
 
 @app.get("/api/templates")
 def templates() -> dict[str, Any]:
-    return {"templates": pipeline.list_templates()}
+    rows = pipeline.list_templates()
+    return {
+        "templates": rows,
+        "corpus": "gallery",
+        "corpus_count": len(rows),
+        "corpus_note": (
+            "No 31-demo list lives in this repo. The picker is the gallery "
+            f"fixture corpus ({len(rows)} patterns with templates/*.pto)."
+        ),
+    }
 
 
 @app.get("/api/templates/{pattern_id}")
@@ -209,7 +218,7 @@ def auto_infer(body: EnumerateBody) -> dict[str, Any]:
 
 @app.post("/api/inference_lab")
 def inference_lab_view(body: EnumerateBody) -> dict[str, Any]:
-    """Expand-site Legal tree + rooftop + residual (Q-VMI-01 first slice)."""
+    """Legal tree + rooftop + residual (Q-VMI-01 specialized; others generic)."""
     vmi = body.vmi_source
     if not vmi.strip() and body.pattern_id:
         pattern = pipeline.get_pattern(body.pattern_id)

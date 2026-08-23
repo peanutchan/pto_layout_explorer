@@ -181,3 +181,43 @@ python3 -m unittest server.test_inference_lab -v
 
 Do not drop auth. Do not commit secrets. Do not edit PTOAS C++ or
 promote CA wins into V2.
+
+---
+
+## 2026-08-23 UTC — restore gallery demos + inference without DSL
+
+Two user-facing Explorer bugs after the Q-VMI-01 inference-lab slice:
+
+1. **“31 demo benchmark gone”** — searched this repo (gallery `patterns.json`,
+   `templates/*.pto`, L0 `verification_matrix.json` / `proof_worksheets.md`,
+   `gen_l0_worksheets.py`, heatmaps / `algebra_vpto_regression`, explorer git
+   history, AGENT_HANDOFF “E1–E3 + identity cells”, DEMO- / identity naming).
+   **There is no 31-row demo list here.** Closest *counts* (not a picker list):
+   L0 locked **57** (CAST expanded) / **41** named IDs; P-locked **28**;
+   constructed 28+Q-VMI-01/02/03 = 31. None of those extra IDs have a `.pto`
+   fixture. The largest **analyzable** identity/demo corpus is the **11**
+   gallery fixtures (`patterns.json` ∩ `templates/*.pto`). Restored that set
+   in the picker (optgroup + corpus_count). Did **not** invent 20 extra rows.
+
+2. **Inference died when switching templates** — `build_inference_lab` returned
+   `supported: false` for every non-Q-VMI-01 id (“First slice is Q-VMI-01
+   only”). `compileDsl` on an empty textarea said “no PTO DSL template”
+   (only Q-VMI-01 has `templates_dsl/*.py`). Analyze now loads VMI from the
+   `.pto` fixture when DSL is absent; switching clears `vmi.generated` /
+   `dsl.touched` and cancels the DSL debounce. Generic `inference_lab` is a
+   real per-pattern tree from VMI facts + auto_infer / expand site. The
+   Q-VMI-01 vselr/vdup expand-site tree is **kept**, not replaced.
+
+| File | Why |
+|------|-----|
+| `server/inference_lab.py` | Dispatch: Q-VMI-01 specialized lab unchanged; other ids get a generic supported tree (auto_infer witnesses / identity), never the “Q-VMI-01 only” stub. |
+| `server/pipeline.py` | Blank `vmi_source` falls back to `templates/<id>.pto`. `analyze()` passes `auto_infer` into the lab and returns `has_dsl`. |
+| `server/app.py` | `/api/templates` reports `corpus=gallery` + real `corpus_count` (11). |
+| `index.html` | Picker lists all 11 fixtures; no-DSL path skips compileDsl; template switch resets generated VMI / dsl.touched; lab UI no longer tells you to switch back to Q-VMI-01. |
+| `server/test_inference_lab.py` | Other-fixture case is now a generic supported lab. |
+| `server/test_demo_corpus.py` (new) | Locks 11-fixture picker, no-DSL analyze + lab, switch-away-from-Q-VMI-01. |
+
+```bash
+cd layout_algebra/explorer
+python3 -m unittest server.test_inference_lab server.test_demo_corpus -v
+```

@@ -367,6 +367,7 @@ def list_templates() -> list[dict[str, Any]]:
         ]
         scored = _score_pattern_paths(p)
         best = scored.get("cost_model_best_id")
+        vmi_path = TEMPLATES_DIR / f"{p['id']}.pto"
         out.append(
             {
                 "id": p["id"],
@@ -381,6 +382,9 @@ def list_templates() -> list[dict[str, Any]]:
                 "cost_model_best_id": best,
                 "default_slots": default_slots(p, best),
                 "has_dsl": bool(p.get("dsl_source")),
+                "has_vmi_fixture": vmi_path.exists(),
+                "source_kind": p.get("source_kind") or "",
+                "corpus": "gallery",
             }
         )
     return out
@@ -605,11 +609,13 @@ def analyze(
         }
 
     # Resolve the editable VMI module (template or user paste).
-    if vmi_source is not None:
+    # Blank text is not a fixture — fall back to templates/<id>.pto so
+    # no-DSL gallery rows still analyze. inject_* uses setdefault, so a
+    # real pasted VMI wins and DSL metadata still attaches.
+    if vmi_source is not None and str(vmi_source).strip():
         pattern["vmi_source"] = vmi_source
         pattern["logical_ir"] = vmi_source
-    else:
-        pattern = inject_ptoas_current(pattern)
+    pattern = inject_ptoas_current(pattern)
     vmi = pattern.get("vmi_source") or pattern.get("logical_ir") or ""
 
     if G is not None:
@@ -707,7 +713,9 @@ def analyze(
         pattern_id=pattern["id"],
         G=int(pattern.get("G") or 8),
         dtype=str(pattern.get("dtype") or "f32"),
+        auto_infer=auto_meta,
     )
+    has_dsl = bool(str(pattern.get("dsl_source") or "").strip())
     return {
         "pattern": pattern,
         "vars": {"m": m, "n": n, "G": pattern["G"], "dtype": pattern["dtype"]},
@@ -718,12 +726,14 @@ def analyze(
         "inferred": inferred_meta,
         "auto_infer": auto_meta,
         "inference_lab": inference_lab,
+        "has_dsl": has_dsl,
         "path_source": "inferred_from_vmi" if inferred_meta else "catalog",
         "compile_results": compile_results,
         "note": (
-            "Primary object is inference_lab (Legal tree + rooftop + residual) "
-            "on Q-VMI-01. Morph-path tables are secondary compiler evidence. "
-            "auto_infer = residency witnesses + TargetCaps argmin. "
+            "Primary object is inference_lab (Legal tree + rooftop + residual). "
+            "Q-VMI-01 uses the specialized expand-site slice; other gallery "
+            "fixtures use a generic tree from the .pto VMI + auto_infer. "
+            "Morph-path tables are secondary compiler evidence. "
             "Intent sketch ≠ compiler VPTO. Proven paths require CA evidence."
         ),
     }
