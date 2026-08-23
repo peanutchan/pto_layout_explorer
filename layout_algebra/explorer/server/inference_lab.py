@@ -33,7 +33,6 @@ if str(_SCRIPTS) not in sys.path:
 from cost_model import load_caps, score_group_expand  # type: ignore  # noqa: E402
 
 from .anchors import _scan_sites
-from .auto_infer import auto_infer_layout
 from .enumerate import VMIFacts, analyze_vmi
 
 EXPLORER_ROOT = Path(__file__).resolve().parents[1]
@@ -868,12 +867,17 @@ def _build_generic_lab(
     g = G or facts.primary_G or 8
     dt = dtype or facts.dtype_hint or "f32"
     ctx = _detect_expand_site(vmi_source, facts)
-    inferred = auto_infer or auto_infer_layout(
-        vmi_source,
-        G=int(g),
-        dtype=str(dt),
-        pattern_id=pattern_id,
-    )
+    inferred = auto_infer
+    if inferred is None:
+        # Lazy: auto_infer → compiler → pipeline → inference_lab.
+        from .auto_infer import auto_infer_layout
+
+        inferred = auto_infer_layout(
+            vmi_source,
+            G=int(g),
+            dtype=str(dt),
+            pattern_id=pattern_id,
+        )
     champion = inferred.get("champion")
     candidates = list(inferred.get("candidates") or [])
     expand_pin = _site_pin(ctx.get("expand"), "expand_site")
