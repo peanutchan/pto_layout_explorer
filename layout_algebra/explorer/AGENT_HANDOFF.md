@@ -237,3 +237,16 @@ IDs without `templates/*.pto` stay selectable: analyze returns a
 | `server/pipeline.py` | `get_pattern` / `list_templates` include L0 stubs. |
 | `server/inference_lab.py` | Empty VMI + L0 id → supported `l0_locked` tree. |
 | `index.html` | Second optgroup: L0 locked, no fixture. |
+
+### 2026-08-23 UTC — restore tiled Q-VMI-01 PTO DSL
+
+GitHub still had the short Aug 12 single-tile 256-elem kernel. Replaced
+`templates_dsl/Q-VMI-01.py` with the Aug 22 tiled E/BLOCK kernel Lok was
+using (tilelang-deepseek explorer / live pto-b10). Verbatim check-in so
+the next checkout does not drop it. No host file was on disk here, so
+`Q-VMI-01_host.py` was not added. No PTOAS C++ / `isa_op_catalog.yaml`
+edits. Auth unchanged.
+
+| File | Why |
+|------|-----|
+| `templates_dsl/Q-VMI-01.py` | Tiled E/BLOCK kernel (`VL=256`, `G=8`, masks inside the VL loop). |
