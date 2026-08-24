@@ -120,6 +120,27 @@
   .stub { color:var(--warn); font-size:10px; font-weight:700; letter-spacing:.04em; }
   .secondary-dump { opacity:.92; }
   .secondary-dump h2 { color:var(--muted); }
+  .view-tabs { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+  .view-tabs button.on { background:#2a4a7a; border-color:var(--accent); }
+  #viewCorpus[hidden], #viewLab[hidden] { display:none !important; }
+  .chip-row { display:flex; gap:6px; flex-wrap:wrap; margin:4px 0 10px; }
+  button.chip {
+    border-radius:999px; padding:3px 10px; font-size:12px;
+    background:transparent; color:var(--muted); border:1px solid var(--line);
+  }
+  button.chip.on { color:var(--accent); border-color:var(--accent); background:#1c2a44; }
+  .corpus-group { margin-top:12px; }
+  .corpus-group.empty h2 { color:var(--muted); }
+  .corpus-table tr[data-family] { cursor:pointer; }
+  .corpus-table tr[data-family]:hover { background:#1c2433; }
+  .sec-chip {
+    display:inline-block; margin:1px 2px; padding:1px 7px; font-size:11px;
+    border:1px solid var(--line); border-radius:999px; background:transparent;
+    color:var(--muted); cursor:pointer;
+  }
+  .sec-chip.on { color:var(--ok); border-color:#2a5a40; }
+  .corpus-class { min-width:140px; padding:4px 6px; font-size:12px; }
+  .rule-legend { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:6px 12px; }
 </style>
 </head>
 <body>
@@ -133,8 +154,42 @@
     fixture still analyzes from its <code>.pto</code> VMI. Agents refine
     inferences; they do not edit PTOAS C++. See <code>AGENT_HANDOFF.md</code>.
   </p>
+  <div class="view-tabs" role="tablist">
+    <button type="button" id="tabLab" class="on" data-view="lab">Analyze lab</button>
+    <button type="button" id="tabCorpus" data-view="corpus">Corpus / Groups</button>
+  </div>
 </header>
-<main>
+<section id="viewCorpus" hidden>
+  <div class="card">
+    <h2>
+      <span>Corpus / Groups <span class="pill">site pattern × algebra rule</span></span>
+      <span>
+        <button type="button" id="btnResetCorpusTags">Reset to seed</button>
+      </span>
+    </h2>
+    <div class="body">
+      <p class="note">
+        Live <code>demo_kernels.md</code> 31 plus gallery extras, grouped before any
+        Cake <code>rule_proposal</code>. Click a row to open that picker id in the
+        existing analyze lab. Tag overrides (<code>pattern_class</code>,
+        <code>secondary_tags</code>) stay in this browser
+        (<code>explorer.corpus_tags</code>). Rules are catalog display-only.
+      </p>
+      <div class="note" style="margin-top:8px"><b>R0–R9</b> (catalog §2)</div>
+      <div class="rule-legend legend" id="corpusRuleLegend"></div>
+      <div class="note" style="margin-top:10px">Corpus</div>
+      <div class="chip-row" id="corpusCorpusChips"></div>
+      <div class="note">pattern_class</div>
+      <div class="chip-row" id="corpusPatternChips"></div>
+      <div class="note">algebra rules</div>
+      <div class="chip-row" id="corpusRuleChips"></div>
+      <div class="stats" id="corpusStats"></div>
+      <div class="note" id="corpusOpenStatus"></div>
+    </div>
+  </div>
+  <div id="corpusBoard"></div>
+</section>
+<main id="viewLab">
   <div class="row">
     <label class="grow">Benchmark template <span class="note" id="benchCorpusNote"></span>
       <select id="bench"></select>
@@ -1886,7 +1941,274 @@ document.getElementById('algebra').addEventListener('input', () => {
   clearTimeout(algebraTimer);
   algebraTimer = setTimeout(() => { refreshAnchors(); validateAlgebra(); }, 450);
 });
+const CORPUS_LS_KEY = 'explorer.corpus_tags';
+const corpusState = {
+  seed: null,
+  corpus: 'all',
+  patterns: new Set(),
+  rules: new Set(),
+};
+
+function setExplorerView(view) {
+  const isCorpus = view === 'corpus';
+  document.getElementById('viewCorpus').hidden = !isCorpus;
+  document.getElementById('viewLab').hidden = isCorpus;
+  document.getElementById('tabLab').classList.toggle('on', !isCorpus);
+  document.getElementById('tabCorpus').classList.toggle('on', isCorpus);
+  if (isCorpus) renderCorpusBoard();
+}
+
+function loadCorpusOverrides() {
+  try {
+    const raw = localStorage.getItem(CORPUS_LS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function saveCorpusOverride(id, patch) {
+  const all = loadCorpusOverrides();
+  all[id] = { ...(all[id] || {}), ...patch };
+  localStorage.setItem(CORPUS_LS_KEY, JSON.stringify(all));
+}
+
+function resetCorpusTagsToSeed() {
+  localStorage.removeItem(CORPUS_LS_KEY);
+  renderCorpusBoard();
+}
+
+function mergedCorpusRows() {
+  const seed = corpusState.seed;
+  if (!seed) return [];
+  const ov = loadCorpusOverrides();
+  return seed.rows.map(row => {
+    const o = ov[row.id];
+    if (!o) return { ...row };
+    const next = { ...row };
+    if (Object.prototype.hasOwnProperty.call(o, 'pattern_class')) {
+      next.pattern_class = o.pattern_class;
+    }
+    if (Array.isArray(o.secondary_tags)) {
+      next.secondary_tags = o.secondary_tags.slice();
+    }
+    return next;
+  });
+}
+
+function rowMatchesCorpusFilters(row) {
+  if (corpusState.corpus !== 'all' && row.corpus !== corpusState.corpus) return false;
+  if (corpusState.patterns.size) {
+    if (row.pattern_class) {
+      if (!corpusState.patterns.has(row.pattern_class)) return false;
+    } else if (!corpusState.patterns.has('pending')) {
+      return false;
+    }
+  }
+  if (corpusState.rules.size) {
+    const have = new Set(row.algebra_rules || []);
+    for (const rule of corpusState.rules) {
+      if (!have.has(rule)) return false;
+    }
+  }
+  return true;
+}
+
+function renderCorpusChrome() {
+  const seed = corpusState.seed;
+  if (!seed) return;
+  const legend = document.getElementById('corpusRuleLegend');
+  legend.innerHTML = (seed.rules || []).map(r =>
+    `<span><b>${escHtml(r.id)} ${escHtml(r.name)}</b> — ${escHtml(r.blurb)}</span>`
+  ).join('');
+
+  const corpusHost = document.getElementById('corpusCorpusChips');
+  corpusHost.innerHTML = '';
+  [['all', 'all'], ['pto_vmi_demo', 'pto_vmi_demo'], ['gallery', 'gallery']].forEach(([id, label]) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chip' + (corpusState.corpus === id ? ' on' : '');
+    btn.textContent = label;
+    btn.onclick = () => {
+      corpusState.corpus = id;
+      renderCorpusBoard();
+    };
+    corpusHost.appendChild(btn);
+  });
+
+  const patternHost = document.getElementById('corpusPatternChips');
+  patternHost.innerHTML = '';
+  (seed.pattern_classes || []).forEach(cls => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chip' + (corpusState.patterns.has(cls) ? ' on' : '');
+    btn.textContent = cls;
+    btn.onclick = () => {
+      if (corpusState.patterns.has(cls)) corpusState.patterns.delete(cls);
+      else corpusState.patterns.add(cls);
+      renderCorpusBoard();
+    };
+    patternHost.appendChild(btn);
+  });
+
+  const ruleHost = document.getElementById('corpusRuleChips');
+  ruleHost.innerHTML = '';
+  (seed.rules || []).forEach(rule => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chip' + (corpusState.rules.has(rule.id) ? ' on' : '');
+    btn.textContent = rule.id;
+    btn.title = `${rule.name} — ${rule.blurb}`;
+    btn.onclick = () => {
+      if (corpusState.rules.has(rule.id)) corpusState.rules.delete(rule.id);
+      else corpusState.rules.add(rule.id);
+      renderCorpusBoard();
+    };
+    ruleHost.appendChild(btn);
+  });
+}
+
+function openCorpusFamily(patternId) {
+  const sel = document.getElementById('bench');
+  const exists = [...sel.options].some(o => o.value === patternId);
+  const status = document.getElementById('corpusOpenStatus');
+  if (!exists) {
+    status.textContent = `${patternId} is not in the picker`;
+    status.className = 'err';
+    return;
+  }
+  status.textContent = '';
+  status.className = 'note';
+  sel.value = patternId;
+  setExplorerView('lab');
+  sel.dispatchEvent(new Event('change'));
+  document.getElementById('inferenceLabCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderCorpusRow(row, seed) {
+  const rules = (row.algebra_rules || []).length ? row.algebra_rules.join(', ') : '—';
+  const l0 = (row.l0_ids || []).length ? row.l0_ids.join(', ') : '—';
+  const pick = row.pick_file || 'TBD';
+  const pending = row.pattern_class == null;
+  const classes = seed.pattern_classes || [];
+  const options = ['<option value="">pending</option>'].concat(
+    classes.map(cls =>
+      `<option value="${escHtml(cls)}"${row.pattern_class === cls ? ' selected' : ''}>${escHtml(cls)}</option>`
+    )
+  ).join('');
+  const palette = new Set([...(seed.secondary_tag_palette || []), ...(row.secondary_tags || [])]);
+  const sec = [...palette].map(tag => {
+    const on = (row.secondary_tags || []).includes(tag);
+    return `<button type="button" class="sec-chip${on ? ' on' : ''}" data-tag="${escHtml(tag)}">${escHtml(tag)}</button>`;
+  }).join('');
+  return `<tr class="${pending ? 'pending' : ''}" data-family="${escHtml(row.id)}">
+    <td><code>${escHtml(row.family)}</code>${pending ? ' <span class="pill warn">pending</span>' : ''}
+      <div class="note">${escHtml(row.corpus)}</div></td>
+    <td class="note">${escHtml(pick)}</td>
+    <td><select class="corpus-class">${options}</select></td>
+    <td class="sec-tags">${sec}</td>
+    <td>${escHtml(rules)}</td>
+    <td>${escHtml(l0)}</td>
+    <td class="note">${escHtml(row.shape_note || '—')}</td>
+    <td class="note">${escHtml(row.legal_site || '—')}</td>
+  </tr>`;
+}
+
+function renderCorpusGroup(title, visible, emptyHint) {
+  const empty = visible.length === 0;
+  const rows = empty
+    ? `<tr><td colspan="8" class="note">${escHtml(emptyHint || 'empty group')}</td></tr>`
+    : visible.map(row => renderCorpusRow(row, corpusState.seed)).join('');
+  return `<div class="card corpus-group${empty ? ' empty' : ''}">
+    <h2><span>${escHtml(title)}</span><span class="pill">${visible.length}</span></h2>
+    <div class="body" style="overflow:auto">
+      <table class="corpus-table">
+        <thead><tr>
+          <th>family</th><th>pick file</th><th>pattern</th><th>secondary tags</th>
+          <th>rules</th><th>L0 ids</th><th>shape_note</th><th>legal_site</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function renderCorpusBoard() {
+  const seed = corpusState.seed;
+  const board = document.getElementById('corpusBoard');
+  const stats = document.getElementById('corpusStats');
+  if (!seed) {
+    board.innerHTML = '<div class="note">loading corpus…</div>';
+    return;
+  }
+  renderCorpusChrome();
+  const rows = mergedCorpusRows();
+  const visible = rows.filter(rowMatchesCorpusFilters);
+  const demos = rows.filter(r => r.corpus === 'pto_vmi_demo');
+  const gallery = rows.filter(r => r.corpus === 'gallery');
+  stats.innerHTML = `
+    <div class="stat"><b>${demos.length}</b><span>pto-vmi 31</span></div>
+    <div class="stat"><b>${gallery.length}</b><span>gallery extras</span></div>
+    <div class="stat"><b>${visible.length}</b><span>visible</span></div>
+    <div class="stat"><b>${rows.filter(r => r.pattern_class == null).length}</b><span>pending tags</span></div>`;
+
+  const parts = [];
+  const classes = seed.pattern_classes || [];
+  classes.forEach(cls => {
+    if (corpusState.patterns.size && !corpusState.patterns.has(cls)) return;
+    const members = rows.filter(r => r.pattern_class === cls);
+    const shown = members.filter(rowMatchesCorpusFilters);
+    parts.push(renderCorpusGroup(cls, shown, `empty on this filter (still a ${cls} site)`));
+  });
+  if (!corpusState.patterns.size) {
+    const pending = rows.filter(r => r.pattern_class == null).filter(rowMatchesCorpusFilters);
+    parts.push(renderCorpusGroup('pending / untagged', pending, 'no pending rows'));
+  }
+  board.innerHTML = parts.join('');
+  board.querySelectorAll('tr[data-family]').forEach(tr => {
+    tr.addEventListener('click', ev => {
+      if (ev.target.closest('select, button')) return;
+      openCorpusFamily(tr.dataset.family);
+    });
+    const sel = tr.querySelector('select.corpus-class');
+    if (sel) {
+      sel.addEventListener('change', () => {
+        saveCorpusOverride(tr.dataset.family, {
+          pattern_class: sel.value || null,
+        });
+        renderCorpusBoard();
+      });
+    }
+    tr.querySelectorAll('.sec-chip').forEach(btn => {
+      btn.addEventListener('click', ev => {
+        ev.stopPropagation();
+        const row = mergedCorpusRows().find(r => r.id === tr.dataset.family);
+        const cur = new Set(row?.secondary_tags || []);
+        const tag = btn.dataset.tag;
+        if (cur.has(tag)) cur.delete(tag);
+        else cur.add(tag);
+        saveCorpusOverride(tr.dataset.family, { secondary_tags: [...cur] });
+        renderCorpusBoard();
+      });
+    });
+  });
+}
+
+async function loadCorpus() {
+  const board = document.getElementById('corpusBoard');
+  try {
+    corpusState.seed = await api('/api/corpus');
+    renderCorpusBoard();
+  } catch (e) {
+    board.innerHTML = `<div class="err">${escHtml(String(e))}</div>`;
+  }
+}
+
+document.getElementById('tabLab').onclick = () => setExplorerView('lab');
+document.getElementById('tabCorpus').onclick = () => setExplorerView('corpus');
+document.getElementById('btnResetCorpusTags').onclick = resetCorpusTagsToSeed;
 loadTemplates().catch(e => { document.getElementById('health').textContent = 'err'; document.getElementById('jobBox').textContent = String(e); });
+loadCorpus().catch(e => { document.getElementById('corpusBoard').innerHTML = `<div class="err">${escHtml(String(e))}</div>`; });
 </script>
 </body>
 </html>

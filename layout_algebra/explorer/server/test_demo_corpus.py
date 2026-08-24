@@ -11,7 +11,13 @@ from pathlib import Path
 from .inference_lab import build_inference_lab
 from .l0_corpus import expand_l0_ids
 from .pipeline import TEMPLATES_DIR, analyze, get_pattern, list_templates, load_patterns
-from .pto_vmi_demos import DEMO_FAMILIES, VERIFIED_PICKS, is_demo_family
+from .pto_vmi_demos import (
+    DEMO_FAMILIES,
+    DROPPED_IMPORTED_FAMILIES,
+    LIVE_SWAP_FAMILIES,
+    VERIFIED_PICKS,
+    is_demo_family,
+)
 
 EXPLORER = Path(__file__).resolve().parents[1]
 
@@ -161,6 +167,10 @@ class CorpusSearchHonestyTest(unittest.TestCase):
         self.assertEqual(len(expand_l0_ids()), 57)
         self.assertEqual(len(DEMO_FAMILIES), 31)
         self.assertFalse(is_demo_family("Q-CI-PT-02"))
+        for dropped in DROPPED_IMPORTED_FAMILIES:
+            self.assertFalse(is_demo_family(dropped), dropped)
+        for added in LIVE_SWAP_FAMILIES:
+            self.assertTrue(is_demo_family(added), added)
 
 
 class PtoVmiDemoCorpusTest(unittest.TestCase):
@@ -170,7 +180,7 @@ class PtoVmiDemoCorpusTest(unittest.TestCase):
         for fam in DEMO_FAMILIES:
             family_dir = root / "dsl" / fam
             family_dir.mkdir(parents=True)
-            pick = VERIFIED_PICKS[fam]
+            pick = VERIFIED_PICKS.get(fam, f"{fam}.py")
             (family_dir / pick).write_text(
                 f"from ptodsl import pto\n# pto-vmi demo {fam}\n",
                 encoding="utf-8",
@@ -213,6 +223,15 @@ class PtoVmiDemoCorpusTest(unittest.TestCase):
     def test_q_ci_pt_02_is_not_a_demo_family(self) -> None:
         self.assertFalse(is_demo_family("Q-CI-PT-02"))
         self.assertNotIn("Q-CI-PT-02", DEMO_FAMILIES)
+
+    def test_live_swap_families_are_in_the_picker(self) -> None:
+        ids = [t["id"] for t in list_templates() if t.get("corpus") == "pto_vmi_demo"]
+        self.assertEqual(len(ids), 31)
+        for dropped in DROPPED_IMPORTED_FAMILIES:
+            self.assertNotIn(dropped, ids)
+        for added in LIVE_SWAP_FAMILIES:
+            self.assertIn(added, ids)
+        self.assertNotIn("Q-CI-PT-02", ids)
 
 
 if __name__ == "__main__":

@@ -273,3 +273,52 @@ is TileLang SimtVF and is **not** given a fake `.py`.
 | `server/inference_lab.py` | Demo + empty VMI → `dsl_pending` generic lab, not fixture_missing. |
 | `index.html` | First optgroup is pto-vmi demos. |
 | `run_server.sh` | Default `PTO_VMI_ROOT` when the pto-b10 tree exists. |
+
+---
+
+## 2026-08-24 HKT — Corpus / Groups page (live demo_kernels.md 31)
+
+Corpus grouping page: seeded tags from pick DSLs for the **live**
+`docs/demo_kernels.md` 31, plus 8 gallery extras that are not already
+the 31. Catalog-mapped leftovers from the imported list: **8** (the old
+9 minus `FlatQuantExpMaxDintlvB16VfKernel` / P-QUANT-01). The other 17
+tagged rows have empty rules. Two live-swap families already have
+catalog overlaps only (still `pattern_class=null`):
+`DynamicBlockMxQuantGatherVfKernel` ← P-GATH-01, R7;
+`QuantMaxVfKernel` ← P-QUANT-03, R2,R5,R6.
+
+`group_bcast` is empty on the 31; it lives in gallery Q-VMI-01 / Q-VMI-03
++ P-BRC-02. `dintlv` primary is also empty on the 31 (gallery P-INT-01).
+
+This page follows the **live** `demo_kernels.md` 31, not the earlier
+imported list. Dropped: ActMinMaxClamp, DynamicMxQuantVfKernel,
+ScaleVfKernel, ScalarAxpyKernel, VFProcessSwigluVfQuantKernel,
+FlatQuantExpMaxDintlvB16VfKernel. Added: confusionSoftmaxGradArKernel,
+DynamicBlockMxQuantGatherVfKernel, MergeModeKernel,
+GeluDynamicQuantWorkspaceKernel, VFProcessSwigluVfKernel,
+QuantMaxVfKernel.
+
+The new six stay `pattern_class=null` / `algebra_rules=[]` (except the
+two catalog overlaps above) / `legal_site=pending` / `pick_file` null
+until verified pick-DSL tags arrive. Do not invent the rest.
+
+Tag overrides are UI-only (`localStorage` key `explorer.corpus_tags`).
+Do not grow Legal from a retag. Do not write overrides into C++ or the
+catalog. Agents later may only comment via `rule_proposal.v1` (not this
+slice). Q-CI-PT-02 is still skipped. Auth unchanged; no secrets.
+
+| File | Why |
+|------|-----|
+| `corpus_tags.json` | Seeded tag table: live 31 + 8 gallery extras. |
+| `server/corpus_tags.py` | Load / group the seed. |
+| `server/app.py` | `GET /api/corpus` + static `/corpus_tags.json`. Auth middleware kept. |
+| `index.html` | First-class Corpus / Groups view; click opens the existing picker / lab. |
+| `server/pto_vmi_demos.py` | Picker list is the live 31 (6 swapped). No invented picks for the new six. |
+| `server/test_demo_corpus.py` | Locks the live family set. |
+| `server/test_corpus_tags.py` | Locks 31 + 8, empty group_bcast/dintlv on the 31, no Q-CI-PT-02, pending six. |
+
+```bash
+cd layout_algebra/explorer
+python3 -m unittest server.test_corpus_tags server.test_demo_corpus -v
+```
+

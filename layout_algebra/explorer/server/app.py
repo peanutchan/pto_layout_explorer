@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import anchors, auth, ca_jobs, compiler, dsl_compiler, exact_ca_jobs, inference_lab, pipeline
+from . import anchors, auth, ca_jobs, compiler, corpus_tags, dsl_compiler, exact_ca_jobs, inference_lab, pipeline
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -136,6 +136,17 @@ def health() -> dict[str, Any]:
         "patterns": pipeline.PATTERNS_PATH.exists(),
         **auth.auth_status_payload(),
     }
+
+
+@app.get("/api/corpus")
+def corpus() -> dict[str, Any]:
+    """Seeded Corpus / Groups tags (31 live demos + gallery extras)."""
+    return corpus_tags.corpus_payload()
+
+
+@app.get("/corpus_tags.json")
+def corpus_tags_file() -> FileResponse:
+    return FileResponse(corpus_tags.CORPUS_TAGS_PATH)
 
 
 @app.get("/api/templates")
