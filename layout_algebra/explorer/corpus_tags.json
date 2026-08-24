@@ -1,7 +1,7 @@
 {
   "version": 1,
   "source": "live pto-vmi/docs/demo_kernels.md 31 (2026-08-24) + gallery extras",
-  "note": "Seeded site-pattern tags for the Corpus / Groups page. Do not invent algebra rules. The six live-swap families stay pattern_class=null / legal_site=pending until verified pick-DSL tags arrive. Tag overrides are UI-only (localStorage).",
+  "note": "Seeded site-pattern tags for the Corpus / Groups page. Do not invent algebra rules. Live-swap six tags are from pick DSLs. Tag overrides are UI-only (localStorage).",
   "pattern_classes": [
     "group_reduce",
     "group_bcast",
@@ -15,16 +15,56 @@
     "quant_dequant"
   ],
   "rules": [
-    {"id": "R0", "name": "KeepLive", "blurb": "same-layout producer → consumer"},
-    {"id": "R1", "name": "ScalarBcast", "blurb": "one scalar → all lanes (vdup / BRC); not per-group"},
-    {"id": "R2", "name": "GroupReduce", "blurb": "grouped lanes → compact partials (vcg* / fold / materialize)"},
-    {"id": "R3", "name": "GroupExpand", "blurb": "compact partials → grouped lanes (ST+BRC/E2B, vselr, vbrc)"},
-    {"id": "R4", "name": "DintlvIntlv", "blurb": "interleaved memory ↔ parity registers"},
-    {"id": "R5", "name": "PackUnpack", "blurb": "compute width ↔ narrow memory width"},
-    {"id": "R6", "name": "PartConvert", "blurb": "PART lanes ↔ widened values"},
-    {"id": "R7", "name": "Gather", "blurb": "indexed lanes → register"},
-    {"id": "R8", "name": "StrideNZ", "blurb": "logical tile → strided/NZ memory"},
-    {"id": "R9", "name": "StageBoundary", "blurb": "producer/consumer layout conflict / split VF"}
+    {
+      "id": "R0",
+      "name": "KeepLive",
+      "blurb": "same-layout producer → consumer"
+    },
+    {
+      "id": "R1",
+      "name": "ScalarBcast",
+      "blurb": "one scalar → all lanes (vdup / BRC); not per-group"
+    },
+    {
+      "id": "R2",
+      "name": "GroupReduce",
+      "blurb": "grouped lanes → compact partials (vcg* / fold / materialize)"
+    },
+    {
+      "id": "R3",
+      "name": "GroupExpand",
+      "blurb": "compact partials → grouped lanes (ST+BRC/E2B, vselr, vbrc)"
+    },
+    {
+      "id": "R4",
+      "name": "DintlvIntlv",
+      "blurb": "interleaved memory ↔ parity registers"
+    },
+    {
+      "id": "R5",
+      "name": "PackUnpack",
+      "blurb": "compute width ↔ narrow memory width"
+    },
+    {
+      "id": "R6",
+      "name": "PartConvert",
+      "blurb": "PART lanes ↔ widened values"
+    },
+    {
+      "id": "R7",
+      "name": "Gather",
+      "blurb": "indexed lanes → register"
+    },
+    {
+      "id": "R8",
+      "name": "StrideNZ",
+      "blurb": "logical tile → strided/NZ memory"
+    },
+    {
+      "id": "R9",
+      "name": "StageBoundary",
+      "blurb": "producer/consumer layout conflict / split VF"
+    }
   ],
   "secondary_tag_palette": [
     "bcast",
@@ -33,6 +73,7 @@
     "dequant",
     "dintlv",
     "elementwise",
+    "gather",
     "gelu",
     "hist",
     "nz",
@@ -52,77 +93,23 @@
       "corpus": "pto_vmi_demo",
       "pick_file": "AmaxPerBlockKernel_case0_bf16_fp32_32_128.py",
       "pattern_class": "group_reduce",
-      "secondary_tags": ["dintlv", "cvt", "reduce"],
-      "algebra_rules": ["R2", "R4", "R6"],
-      "l0_ids": ["P-RED-01", "P-RED-01B"],
+      "secondary_tags": [
+        "dintlv",
+        "cvt",
+        "reduce"
+      ],
+      "algebra_rules": [
+        "R2",
+        "R4",
+        "R6"
+      ],
+      "l0_ids": [
+        "P-RED-01",
+        "P-RED-01B"
+      ],
       "dtype_note": "bf16→fp32",
       "shape_note": "32×128 bf16; vcvt 128-lane; vcmax(group=8) → compact 8×fp32",
       "legal_site": "grouped vcmax compact store vs fold/workaround"
-    },
-    {
-      "id": "RowMaxKernel",
-      "family": "RowMaxKernel",
-      "corpus": "pto_vmi_demo",
-      "pick_file": "RowMaxKernel_case0_fp32_fp32_128_64.py",
-      "pattern_class": "group_reduce",
-      "secondary_tags": ["reduce", "bcast"],
-      "algebra_rules": ["R1", "R2"],
-      "l0_ids": ["P-RED-02"],
-      "dtype_note": "fp32→fp32",
-      "shape_note": "128×64 fp32; vcmax(group=1) then vbrc size=64",
-      "legal_site": "row reduce keep-live vs expand"
-    },
-    {
-      "id": "SoftmaxGradKernel",
-      "family": "SoftmaxGradKernel",
-      "corpus": "pto_vmi_demo",
-      "pick_file": "SoftmaxGradKernel_case1_fp32_fp32_128_64.py",
-      "pattern_class": "group_reduce",
-      "secondary_tags": ["reduce", "bcast", "compute"],
-      "algebra_rules": [],
-      "l0_ids": [],
-      "dtype_note": "fp32→fp32",
-      "shape_note": "128×64 fp32; vcadd then vbrc size=64",
-      "legal_site": "row reduce keep-live vs expand"
-    },
-    {
-      "id": "B4ToB2CastKernel",
-      "family": "B4ToB2CastKernel",
-      "corpus": "pto_vmi_demo",
-      "pick_file": "B4ToB2CastKernel_case0_fp32_fp16_32_128.py",
-      "pattern_class": "cvt_256",
-      "secondary_tags": ["cvt", "bcast"],
-      "algebra_rules": ["R0", "R6"],
-      "l0_ids": ["P-ID-02"],
-      "dtype_note": "fp32→fp16",
-      "shape_note": "32×128 fp32 → fp16",
-      "legal_site": "f32→f16 width-preserving convert"
-    },
-    {
-      "id": "B4ToB1CastKernel",
-      "family": "B4ToB1CastKernel",
-      "corpus": "pto_vmi_demo",
-      "pick_file": "B4ToB1CastKernel_case1_fp32_i8_32_128.py",
-      "pattern_class": "pack_width",
-      "secondary_tags": ["cvt", "pack"],
-      "algebra_rules": ["R5", "R6"],
-      "l0_ids": ["P-PACK-02"],
-      "dtype_note": "fp32→int8",
-      "shape_note": "32×128 fp32 → int8",
-      "legal_site": "B4 pack into B1"
-    },
-    {
-      "id": "B2ToB1CastKernel",
-      "family": "B2ToB1CastKernel",
-      "corpus": "pto_vmi_demo",
-      "pick_file": "B2ToB1CastKernel_case1_fp16_i8_64_128.py",
-      "pattern_class": "pack_width",
-      "secondary_tags": ["cvt", "pack"],
-      "algebra_rules": ["R5", "R6"],
-      "l0_ids": ["P-PACK-01"],
-      "dtype_note": "fp16→int8",
-      "shape_note": "64×128 fp16 → int8",
-      "legal_site": "B2 pack into B1"
     },
     {
       "id": "AntiQuantComputeNKMxNz",
@@ -130,7 +117,11 @@
       "corpus": "pto_vmi_demo",
       "pick_file": "AntiQuantComputeNKMxNz_case0_u8_u8_32_512.py",
       "pattern_class": "nz_store",
-      "secondary_tags": ["dintlv", "bcast", "quant"],
+      "secondary_tags": [
+        "dintlv",
+        "bcast",
+        "quant"
+      ],
       "algebra_rules": [],
       "l0_ids": [],
       "dtype_note": "u8→u8",
@@ -138,194 +129,16 @@
       "legal_site": "NZ vsstb store"
     },
     {
-      "id": "CastNd2nzKernel",
-      "family": "CastNd2nzKernel",
-      "corpus": "pto_vmi_demo",
-      "pick_file": "CastNd2nzKernel_case1_fp32_fp16_32_128.py",
-      "pattern_class": "nz_store",
-      "secondary_tags": ["nz", "cvt"],
-      "algebra_rules": ["R5", "R8"],
-      "l0_ids": ["P-NZ-03"],
-      "dtype_note": "fp32→fp16",
-      "shape_note": "[32,128] f32 ND → f16 NZ",
-      "legal_site": "NZ vsstb store"
-    },
-    {
-      "id": "Fa4VsstbNzStoreKernel",
-      "family": "Fa4VsstbNzStoreKernel",
-      "corpus": "pto_vmi_demo",
-      "pick_file": "Fa4VsstbNzStoreKernel_case0_fp32_fp16_128_64.py",
-      "pattern_class": "nz_store",
-      "secondary_tags": ["nz", "cvt"],
-      "algebra_rules": ["R8"],
-      "l0_ids": ["P-NZ-02"],
-      "dtype_note": "fp32→fp16",
-      "shape_note": "f32[128×64] → f16; vsstb block_stride=129",
-      "legal_site": "NZ vsstb store"
-    },
-    {
-      "id": "Fa2VsstbNzStoreKernel",
-      "family": "Fa2VsstbNzStoreKernel",
-      "corpus": "pto_vmi_demo",
-      "pick_file": "Fa2VsstbNzStoreKernel_case0_fp32_fp16_128_64.py",
-      "pattern_class": "nz_store",
-      "secondary_tags": ["nz", "cvt"],
-      "algebra_rules": ["R8"],
-      "l0_ids": ["P-NZ-01"],
-      "dtype_note": "fp32→fp16",
-      "shape_note": "f32[128×64] → f16 NZ; vsstb block_stride=65",
-      "legal_site": "NZ vsstb store"
-    },
-    {
-      "id": "DintlvCmpHistVfKernel",
-      "family": "DintlvCmpHistVfKernel",
-      "corpus": "pto_vmi_demo",
-      "pick_file": "DintlvCmpHistVfKernel_case0_u8_u16_256.py",
-      "pattern_class": "hist",
-      "secondary_tags": ["dintlv", "hist", "cvt", "bcast"],
-      "algebra_rules": [],
-      "l0_ids": [],
-      "dtype_note": "u16→u32",
-      "shape_note": "VF_LEN_U8=256; ui16 dintlv → 256-bin vdhist",
-      "legal_site": "DINTLV load then 256-bin hist"
-    },
-    {
-      "id": "ExpertTokenHistVfKernel",
-      "family": "ExpertTokenHistVfKernel",
-      "corpus": "pto_vmi_demo",
-      "pick_file": "ExpertTokenHistVfKernel_case1_u8_u32_256.py",
-      "pattern_class": "hist",
-      "secondary_tags": ["hist", "cvt", "bcast"],
-      "algebra_rules": [],
-      "l0_ids": [],
-      "dtype_note": "int32→u32",
-      "shape_note": "Count=256 ExpertNum=256; VL_INT32=64",
-      "legal_site": "cumulative histogram vchist"
-    },
-    {
-      "id": "clippedSwigluKernel",
-      "family": "clippedSwigluKernel",
-      "corpus": "pto_vmi_demo",
-      "pick_file": "clippedSwigluKernel_case0_fp16_fp16_32_128.py",
-      "pattern_class": "swiglu",
-      "secondary_tags": ["dintlv", "cvt", "pack", "swiglu"],
-      "algebra_rules": [],
-      "l0_ids": [],
-      "dtype_note": "fp16→fp16",
-      "shape_note": "32×128 fp16 interleaved",
-      "legal_site": "interleaved gate/up vdintlv then swish"
-    },
-    {
-      "id": "VFSwiGluKernel",
-      "family": "VFSwiGluKernel",
-      "corpus": "pto_vmi_demo",
-      "pick_file": "VFSwiGluKernel_case1_fp16_fp16_128_128.py",
-      "pattern_class": "swiglu",
-      "secondary_tags": ["swiglu", "cvt"],
-      "algebra_rules": [],
-      "l0_ids": [],
-      "dtype_note": "fp16→fp16",
-      "shape_note": "128×128 fp16",
-      "legal_site": "contiguous swiglu keep-live"
-    },
-    {
-      "id": "CrossEntropyLossFullLoadKernel",
-      "family": "CrossEntropyLossFullLoadKernel",
-      "corpus": "pto_vmi_demo",
-      "pick_file": "CrossEntropyLossFullLoadKernel_case0_fp32_fp32_32_64.py",
-      "pattern_class": "elementwise",
-      "secondary_tags": ["bcast", "compute"],
-      "algebra_rules": [],
-      "l0_ids": [],
-      "dtype_note": "32×64 fp32",
-      "shape_note": "32×64 fp32",
-      "legal_site": "scalar BRC of precomputed row max/sum"
-    },
-    {
-      "id": "ComputeGeluTanhKernel",
-      "family": "ComputeGeluTanhKernel",
-      "corpus": "pto_vmi_demo",
-      "pick_file": "ComputeGeluTanhKernel_case1_fp32_fp32_32_64.py",
-      "pattern_class": "elementwise",
-      "secondary_tags": ["gelu"],
-      "algebra_rules": [],
-      "l0_ids": [],
-      "dtype_note": "32×64 fp32",
-      "shape_note": "32×64 fp32",
-      "legal_site": "contiguous gelu-tanh keep-live"
-    },
-    {
-      "id": "SiluGradKernel",
-      "family": "SiluGradKernel",
-      "corpus": "pto_vmi_demo",
-      "pick_file": "SiluGradKernel_case0_fp16_fp16_128_64.py",
-      "pattern_class": "elementwise",
-      "secondary_tags": ["silu", "sigmoid", "cvt"],
-      "algebra_rules": [],
-      "l0_ids": [],
-      "dtype_note": "128×64 fp16",
-      "shape_note": "128×64 fp16",
-      "legal_site": "contiguous silu-grad keep-live"
-    },
-    {
-      "id": "SigmoidGradKernel",
-      "family": "SigmoidGradKernel",
-      "corpus": "pto_vmi_demo",
-      "pick_file": "SigmoidGradKernel_case0_fp16_fp16_128_64.py",
-      "pattern_class": "elementwise",
-      "secondary_tags": ["sigmoid", "cvt"],
-      "algebra_rules": [],
-      "l0_ids": [],
-      "dtype_note": "128×64 fp16",
-      "shape_note": "128×64 fp16",
-      "legal_site": "contiguous sigmoid-grad keep-live"
-    },
-    {
-      "id": "SigmoidHalfKernel",
-      "family": "SigmoidHalfKernel",
-      "corpus": "pto_vmi_demo",
-      "pick_file": "SigmoidHalfKernel_case0_fp16_fp16_128_128.py",
-      "pattern_class": "elementwise",
-      "secondary_tags": ["sigmoid", "cvt"],
-      "algebra_rules": [],
-      "l0_ids": [],
-      "dtype_note": "128×128 fp16",
-      "shape_note": "128×128 fp16",
-      "legal_site": "two size=64 vectors"
-    },
-    {
-      "id": "SwishHalfKernel",
-      "family": "SwishHalfKernel",
-      "corpus": "pto_vmi_demo",
-      "pick_file": "SwishHalfKernel_case0_fp16_fp16_128_128.py",
-      "pattern_class": "elementwise",
-      "secondary_tags": ["swish", "sigmoid", "cvt"],
-      "algebra_rules": [],
-      "l0_ids": [],
-      "dtype_note": "128×128 fp16",
-      "shape_note": "128×128 fp16",
-      "legal_site": "y=x*sigmoid(x)"
-    },
-    {
-      "id": "GroupNormSwishGradUnalignVfKernel",
-      "family": "GroupNormSwishGradUnalignVfKernel",
-      "corpus": "pto_vmi_demo",
-      "pick_file": "GroupNormSwishGradUnalignVfKernel_case0_fp32_fp32_128.py",
-      "pattern_class": "elementwise",
-      "secondary_tags": ["bcast", "swish", "compute"],
-      "algebra_rules": [],
-      "l0_ids": [],
-      "dtype_note": "VF_LEN=64 fp32",
-      "shape_note": "VF_LEN=64 fp32",
-      "legal_site": "scalar BRC of gamma/beta/c1/c2/rstd"
-    },
-    {
       "id": "AntiQuantPerChannelKernel",
       "family": "AntiQuantPerChannelKernel",
       "corpus": "pto_vmi_demo",
       "pick_file": "AntiQuantPerChannelKernel_case0_fp32_fp16_32_64.py",
       "pattern_class": "quant_dequant",
-      "secondary_tags": ["dequant", "scale", "cvt"],
+      "secondary_tags": [
+        "dequant",
+        "scale",
+        "cvt"
+      ],
       "algebra_rules": [],
       "l0_ids": [],
       "dtype_note": "fp32→fp16",
@@ -338,7 +151,12 @@
       "corpus": "pto_vmi_demo",
       "pick_file": "AntiMxQuantDequantKernel_case0_fp8_fp32_32_256.py",
       "pattern_class": "quant_dequant",
-      "secondary_tags": ["dequant", "bcast", "cvt", "scale"],
+      "secondary_tags": [
+        "dequant",
+        "bcast",
+        "cvt",
+        "scale"
+      ],
       "algebra_rules": [],
       "l0_ids": [],
       "dtype_note": "fp8,u8→fp32",
@@ -351,7 +169,12 @@
       "corpus": "pto_vmi_demo",
       "pick_file": "AntiquantVFImplW8D64Kernel_case0_i8_bf16_32_256.py",
       "pattern_class": "quant_dequant",
-      "secondary_tags": ["dequant", "cvt", "pack", "scale"],
+      "secondary_tags": [
+        "dequant",
+        "cvt",
+        "pack",
+        "scale"
+      ],
       "algebra_rules": [],
       "l0_ids": [],
       "dtype_note": "int8→bf16",
@@ -359,12 +182,226 @@
       "legal_site": "UNPK_B8 load then width cvt dequant"
     },
     {
+      "id": "B4ToB2CastKernel",
+      "family": "B4ToB2CastKernel",
+      "corpus": "pto_vmi_demo",
+      "pick_file": "B4ToB2CastKernel_case0_fp32_fp16_32_128.py",
+      "pattern_class": "cvt_256",
+      "secondary_tags": [
+        "cvt",
+        "bcast"
+      ],
+      "algebra_rules": [
+        "R0",
+        "R6"
+      ],
+      "l0_ids": [
+        "P-ID-02"
+      ],
+      "dtype_note": "fp32→fp16",
+      "shape_note": "32×128 fp32 → fp16",
+      "legal_site": "f32→f16 width-preserving convert"
+    },
+    {
+      "id": "B4ToB1CastKernel",
+      "family": "B4ToB1CastKernel",
+      "corpus": "pto_vmi_demo",
+      "pick_file": "B4ToB1CastKernel_case1_fp32_i8_32_128.py",
+      "pattern_class": "pack_width",
+      "secondary_tags": [
+        "cvt",
+        "pack"
+      ],
+      "algebra_rules": [
+        "R5",
+        "R6"
+      ],
+      "l0_ids": [
+        "P-PACK-02"
+      ],
+      "dtype_note": "fp32→int8",
+      "shape_note": "32×128 fp32 → int8",
+      "legal_site": "B4 pack into B1"
+    },
+    {
+      "id": "B2ToB1CastKernel",
+      "family": "B2ToB1CastKernel",
+      "corpus": "pto_vmi_demo",
+      "pick_file": "B2ToB1CastKernel_case1_fp16_i8_64_128.py",
+      "pattern_class": "pack_width",
+      "secondary_tags": [
+        "cvt",
+        "pack"
+      ],
+      "algebra_rules": [
+        "R5",
+        "R6"
+      ],
+      "l0_ids": [
+        "P-PACK-01"
+      ],
+      "dtype_note": "fp16→int8",
+      "shape_note": "64×128 fp16 → int8",
+      "legal_site": "B2 pack into B1"
+    },
+    {
+      "id": "CrossEntropyLossFullLoadKernel",
+      "family": "CrossEntropyLossFullLoadKernel",
+      "corpus": "pto_vmi_demo",
+      "pick_file": "CrossEntropyLossFullLoadKernel_case0_fp32_fp32_32_64.py",
+      "pattern_class": "elementwise",
+      "secondary_tags": [
+        "bcast",
+        "compute"
+      ],
+      "algebra_rules": [],
+      "l0_ids": [],
+      "dtype_note": "32×64 fp32",
+      "shape_note": "32×64 fp32",
+      "legal_site": "scalar BRC of precomputed row max/sum"
+    },
+    {
+      "id": "CastNd2nzKernel",
+      "family": "CastNd2nzKernel",
+      "corpus": "pto_vmi_demo",
+      "pick_file": "CastNd2nzKernel_case1_fp32_fp16_32_128.py",
+      "pattern_class": "nz_store",
+      "secondary_tags": [
+        "nz",
+        "cvt"
+      ],
+      "algebra_rules": [
+        "R5",
+        "R8"
+      ],
+      "l0_ids": [
+        "P-NZ-03"
+      ],
+      "dtype_note": "fp32→fp16",
+      "shape_note": "[32,128] f32 ND → f16 NZ",
+      "legal_site": "NZ vsstb store"
+    },
+    {
+      "id": "clippedSwigluKernel",
+      "family": "clippedSwigluKernel",
+      "corpus": "pto_vmi_demo",
+      "pick_file": "clippedSwigluKernel_case0_fp16_fp16_32_128.py",
+      "pattern_class": "swiglu",
+      "secondary_tags": [
+        "dintlv",
+        "cvt",
+        "pack",
+        "swiglu"
+      ],
+      "algebra_rules": [],
+      "l0_ids": [],
+      "dtype_note": "fp16→fp16",
+      "shape_note": "32×128 fp16 interleaved",
+      "legal_site": "interleaved gate/up vdintlv then swish"
+    },
+    {
+      "id": "DintlvCmpHistVfKernel",
+      "family": "DintlvCmpHistVfKernel",
+      "corpus": "pto_vmi_demo",
+      "pick_file": "DintlvCmpHistVfKernel_case0_u8_u16_256.py",
+      "pattern_class": "hist",
+      "secondary_tags": [
+        "dintlv",
+        "hist",
+        "cvt",
+        "bcast"
+      ],
+      "algebra_rules": [],
+      "l0_ids": [],
+      "dtype_note": "u16→u32",
+      "shape_note": "VF_LEN_U8=256; ui16 dintlv → 256-bin vdhist",
+      "legal_site": "DINTLV load then 256-bin hist"
+    },
+    {
+      "id": "ComputeGeluTanhKernel",
+      "family": "ComputeGeluTanhKernel",
+      "corpus": "pto_vmi_demo",
+      "pick_file": "ComputeGeluTanhKernel_case1_fp32_fp32_32_64.py",
+      "pattern_class": "elementwise",
+      "secondary_tags": [
+        "gelu"
+      ],
+      "algebra_rules": [],
+      "l0_ids": [],
+      "dtype_note": "32×64 fp32",
+      "shape_note": "32×64 fp32",
+      "legal_site": "contiguous gelu-tanh keep-live"
+    },
+    {
+      "id": "confusionSoftmaxGradArKernel",
+      "family": "confusionSoftmaxGradArKernel",
+      "corpus": "pto_vmi_demo",
+      "pick_file": "confusionSoftmaxGradArKernel_case0_fp32_fp32_64_128.py",
+      "pattern_class": "group_reduce",
+      "secondary_tags": [
+        "bcast",
+        "cvt",
+        "compute"
+      ],
+      "algebra_rules": [],
+      "l0_ids": [],
+      "dtype_note": "fp32 64×128",
+      "shape_note": "explorer pick is case0 fp32 64×128; sibling case1 is fp16 32×64 with the same reduce+bcast site",
+      "legal_site": "row vcadd then vbrc subtract"
+    },
+    {
+      "id": "DynamicBlockMxQuantGatherVfKernel",
+      "family": "DynamicBlockMxQuantGatherVfKernel",
+      "corpus": "pto_vmi_demo",
+      "pick_file": "DynamicBlockMxQuantGatherVfKernel_case0_fp16_u8_2.py",
+      "pattern_class": "group_reduce",
+      "secondary_tags": [
+        "gather",
+        "dintlv",
+        "pack",
+        "quant",
+        "bcast",
+        "cvt"
+      ],
+      "algebra_rules": [
+        "R7"
+      ],
+      "l0_ids": [
+        "P-GATH-01"
+      ],
+      "dtype_note": "",
+      "shape_note": "ROW_NUM=2 VF_LEN=128 GROUP_COUNT=8; vload dintlv; vcmax(group=8)+vbrc(group=8); vcvt u16->u8; vselr gather",
+      "legal_site": "vselr vs vgather* vs materialize under index reuse"
+    },
+    {
+      "id": "ExpertTokenHistVfKernel",
+      "family": "ExpertTokenHistVfKernel",
+      "corpus": "pto_vmi_demo",
+      "pick_file": "ExpertTokenHistVfKernel_case1_u8_u32_256.py",
+      "pattern_class": "hist",
+      "secondary_tags": [
+        "hist",
+        "cvt",
+        "bcast"
+      ],
+      "algebra_rules": [],
+      "l0_ids": [],
+      "dtype_note": "int32→u32",
+      "shape_note": "Count=256 ExpertNum=256; VL_INT32=64",
+      "legal_site": "cumulative histogram vchist"
+    },
+    {
       "id": "FakeQuantMinMaxArgsKernel",
       "family": "FakeQuantMinMaxArgsKernel",
       "corpus": "pto_vmi_demo",
       "pick_file": "FakeQuantMinMaxArgsKernel_case0_fp32_fp32_32_64.py",
       "pattern_class": "quant_dequant",
-      "secondary_tags": ["quant", "cvt", "scale", "bcast"],
+      "secondary_tags": [
+        "quant",
+        "cvt",
+        "scale",
+        "bcast"
+      ],
       "algebra_rules": [],
       "l0_ids": [],
       "dtype_note": "fp32→fp32",
@@ -372,82 +409,254 @@
       "legal_site": "fake quant clamp-scale-cvt keep-live"
     },
     {
-      "id": "confusionSoftmaxGradArKernel",
-      "family": "confusionSoftmaxGradArKernel",
+      "id": "SiluGradKernel",
+      "family": "SiluGradKernel",
       "corpus": "pto_vmi_demo",
-      "pick_file": null,
-      "pattern_class": null,
-      "secondary_tags": [],
+      "pick_file": "SiluGradKernel_case0_fp16_fp16_128_64.py",
+      "pattern_class": "elementwise",
+      "secondary_tags": [
+        "silu",
+        "sigmoid",
+        "cvt"
+      ],
       "algebra_rules": [],
       "l0_ids": [],
-      "dtype_note": "",
-      "shape_note": "",
-      "legal_site": "pending"
-    },
-    {
-      "id": "DynamicBlockMxQuantGatherVfKernel",
-      "family": "DynamicBlockMxQuantGatherVfKernel",
-      "corpus": "pto_vmi_demo",
-      "pick_file": null,
-      "pattern_class": null,
-      "secondary_tags": [],
-      "algebra_rules": ["R7"],
-      "l0_ids": ["P-GATH-01"],
-      "dtype_note": "",
-      "shape_note": "",
-      "legal_site": "pending"
+      "dtype_note": "128×64 fp16",
+      "shape_note": "128×64 fp16",
+      "legal_site": "contiguous silu-grad keep-live"
     },
     {
       "id": "MergeModeKernel",
       "family": "MergeModeKernel",
       "corpus": "pto_vmi_demo",
-      "pick_file": null,
-      "pattern_class": null,
-      "secondary_tags": [],
+      "pick_file": "MergeModeKernel_case0_fp32_fp32_32_1020.py",
+      "pattern_class": "elementwise",
+      "secondary_tags": [
+        "compute"
+      ],
       "algebra_rules": [],
       "l0_ids": [],
-      "dtype_note": "",
-      "shape_note": "",
-      "legal_site": "pending"
+      "dtype_note": "fp32",
+      "shape_note": "file sets ROWS=15 COLS=1020 COLS_ALIGNED=1024 VL=64 fp32; filename says 32_1020",
+      "legal_site": "tail vsel keeps inactive lanes (MODE_MERGING)"
     },
     {
       "id": "GeluDynamicQuantWorkspaceKernel",
       "family": "GeluDynamicQuantWorkspaceKernel",
       "corpus": "pto_vmi_demo",
-      "pick_file": null,
-      "pattern_class": null,
-      "secondary_tags": [],
+      "pick_file": "GeluDynamicQuantWorkspaceKernel_case0_fp32_fp32_32_64.py",
+      "pattern_class": "group_reduce",
+      "secondary_tags": [
+        "bcast",
+        "scale",
+        "compute"
+      ],
       "algebra_rules": [],
       "l0_ids": [],
-      "dtype_note": "",
-      "shape_note": "",
-      "legal_site": "pending"
+      "dtype_note": "32×64 fp32",
+      "shape_note": "32×64 fp32; VF_LEN=64; workspace=x*scale; pick has no gelu/quant cvt",
+      "legal_site": "vcmax of abs(x*scale) then vbrc + vmax(prevMax)"
+    },
+    {
+      "id": "SigmoidGradKernel",
+      "family": "SigmoidGradKernel",
+      "corpus": "pto_vmi_demo",
+      "pick_file": "SigmoidGradKernel_case0_fp16_fp16_128_64.py",
+      "pattern_class": "elementwise",
+      "secondary_tags": [
+        "sigmoid",
+        "cvt"
+      ],
+      "algebra_rules": [],
+      "l0_ids": [],
+      "dtype_note": "128×64 fp16",
+      "shape_note": "128×64 fp16",
+      "legal_site": "contiguous sigmoid-grad keep-live"
     },
     {
       "id": "VFProcessSwigluVfKernel",
       "family": "VFProcessSwigluVfKernel",
       "corpus": "pto_vmi_demo",
-      "pick_file": null,
-      "pattern_class": null,
-      "secondary_tags": [],
+      "pick_file": "VFProcessSwigluVfKernel_case0_fp16_fp16_128_64.py",
+      "pattern_class": "swiglu",
+      "secondary_tags": [
+        "silu",
+        "cvt",
+        "compute"
+      ],
       "algebra_rules": [],
       "l0_ids": [],
-      "dtype_note": "",
-      "shape_note": "",
-      "legal_site": "pending"
+      "dtype_note": "fp16→fp16",
+      "shape_note": "128×64 fp16; vcvt f16<->f32 size=64",
+      "legal_site": "contiguous silu(x0)*x1 keep-live"
     },
     {
       "id": "QuantMaxVfKernel",
       "family": "QuantMaxVfKernel",
       "corpus": "pto_vmi_demo",
-      "pick_file": null,
-      "pattern_class": null,
-      "secondary_tags": [],
-      "algebra_rules": ["R2", "R5", "R6"],
-      "l0_ids": ["P-QUANT-03"],
+      "pick_file": "QuantMaxVfKernel_case0_fp32_fp8_2048.py",
+      "pattern_class": "quant_dequant",
+      "secondary_tags": [
+        "reduce",
+        "pack",
+        "cvt",
+        "bcast"
+      ],
+      "algebra_rules": [
+        "R2",
+        "R5",
+        "R6"
+      ],
+      "l0_ids": [
+        "P-QUANT-03"
+      ],
       "dtype_note": "",
-      "shape_note": "",
-      "legal_site": "pending"
+      "shape_note": "N=2048 VL=64; y=Cast(x*scale, f8e4m3) + amax=max(|x|)",
+      "legal_site": "quant max/reduce/convert path; separate reduction and width-morph costs"
+    },
+    {
+      "id": "RowMaxKernel",
+      "family": "RowMaxKernel",
+      "corpus": "pto_vmi_demo",
+      "pick_file": "RowMaxKernel_case0_fp32_fp32_128_64.py",
+      "pattern_class": "group_reduce",
+      "secondary_tags": [
+        "reduce",
+        "bcast"
+      ],
+      "algebra_rules": [
+        "R1",
+        "R2"
+      ],
+      "l0_ids": [
+        "P-RED-02"
+      ],
+      "dtype_note": "fp32→fp32",
+      "shape_note": "128×64 fp32; vcmax(group=1) then vbrc size=64",
+      "legal_site": "row reduce keep-live vs expand"
+    },
+    {
+      "id": "SoftmaxGradKernel",
+      "family": "SoftmaxGradKernel",
+      "corpus": "pto_vmi_demo",
+      "pick_file": "SoftmaxGradKernel_case1_fp32_fp32_128_64.py",
+      "pattern_class": "group_reduce",
+      "secondary_tags": [
+        "reduce",
+        "bcast",
+        "compute"
+      ],
+      "algebra_rules": [],
+      "l0_ids": [],
+      "dtype_note": "fp32→fp32",
+      "shape_note": "128×64 fp32; vcadd then vbrc size=64",
+      "legal_site": "row reduce keep-live vs expand"
+    },
+    {
+      "id": "VFSwiGluKernel",
+      "family": "VFSwiGluKernel",
+      "corpus": "pto_vmi_demo",
+      "pick_file": "VFSwiGluKernel_case1_fp16_fp16_128_128.py",
+      "pattern_class": "swiglu",
+      "secondary_tags": [
+        "swiglu",
+        "cvt"
+      ],
+      "algebra_rules": [],
+      "l0_ids": [],
+      "dtype_note": "fp16→fp16",
+      "shape_note": "128×128 fp16",
+      "legal_site": "contiguous swiglu keep-live"
+    },
+    {
+      "id": "SigmoidHalfKernel",
+      "family": "SigmoidHalfKernel",
+      "corpus": "pto_vmi_demo",
+      "pick_file": "SigmoidHalfKernel_case0_fp16_fp16_128_128.py",
+      "pattern_class": "elementwise",
+      "secondary_tags": [
+        "sigmoid",
+        "cvt"
+      ],
+      "algebra_rules": [],
+      "l0_ids": [],
+      "dtype_note": "128×128 fp16",
+      "shape_note": "128×128 fp16",
+      "legal_site": "two size=64 vectors"
+    },
+    {
+      "id": "SwishHalfKernel",
+      "family": "SwishHalfKernel",
+      "corpus": "pto_vmi_demo",
+      "pick_file": "SwishHalfKernel_case0_fp16_fp16_128_128.py",
+      "pattern_class": "elementwise",
+      "secondary_tags": [
+        "swish",
+        "sigmoid",
+        "cvt"
+      ],
+      "algebra_rules": [],
+      "l0_ids": [],
+      "dtype_note": "128×128 fp16",
+      "shape_note": "128×128 fp16",
+      "legal_site": "y=x*sigmoid(x)"
+    },
+    {
+      "id": "GroupNormSwishGradUnalignVfKernel",
+      "family": "GroupNormSwishGradUnalignVfKernel",
+      "corpus": "pto_vmi_demo",
+      "pick_file": "GroupNormSwishGradUnalignVfKernel_case0_fp32_fp32_128.py",
+      "pattern_class": "elementwise",
+      "secondary_tags": [
+        "bcast",
+        "swish",
+        "compute"
+      ],
+      "algebra_rules": [],
+      "l0_ids": [],
+      "dtype_note": "VF_LEN=64 fp32",
+      "shape_note": "VF_LEN=64 fp32",
+      "legal_site": "scalar BRC of gamma/beta/c1/c2/rstd"
+    },
+    {
+      "id": "Fa4VsstbNzStoreKernel",
+      "family": "Fa4VsstbNzStoreKernel",
+      "corpus": "pto_vmi_demo",
+      "pick_file": "Fa4VsstbNzStoreKernel_case0_fp32_fp16_128_64.py",
+      "pattern_class": "nz_store",
+      "secondary_tags": [
+        "nz",
+        "cvt"
+      ],
+      "algebra_rules": [
+        "R8"
+      ],
+      "l0_ids": [
+        "P-NZ-02"
+      ],
+      "dtype_note": "fp32→fp16",
+      "shape_note": "f32[128×64] → f16; vsstb block_stride=129",
+      "legal_site": "NZ vsstb store"
+    },
+    {
+      "id": "Fa2VsstbNzStoreKernel",
+      "family": "Fa2VsstbNzStoreKernel",
+      "corpus": "pto_vmi_demo",
+      "pick_file": "Fa2VsstbNzStoreKernel_case0_fp32_fp16_128_64.py",
+      "pattern_class": "nz_store",
+      "secondary_tags": [
+        "nz",
+        "cvt"
+      ],
+      "algebra_rules": [
+        "R8"
+      ],
+      "l0_ids": [
+        "P-NZ-01"
+      ],
+      "dtype_note": "fp32→fp16",
+      "shape_note": "f32[128×64] → f16 NZ; vsstb block_stride=65",
+      "legal_site": "NZ vsstb store"
     },
     {
       "id": "Q-VMI-01",
@@ -455,8 +664,17 @@
       "corpus": "gallery",
       "pick_file": "Q-VMI-01.py",
       "pattern_class": "group_bcast",
-      "secondary_tags": ["reduce", "bcast", "cvt"],
-      "algebra_rules": ["R2", "R3", "R5", "R9"],
+      "secondary_tags": [
+        "reduce",
+        "bcast",
+        "cvt"
+      ],
+      "algebra_rules": [
+        "R2",
+        "R3",
+        "R5",
+        "R9"
+      ],
       "l0_ids": [],
       "dtype_note": "",
       "shape_note": "256-lane grouped expand site",
@@ -469,7 +687,11 @@
       "pick_file": "Q-VMI-03.pto",
       "pattern_class": "group_bcast",
       "secondary_tags": [],
-      "algebra_rules": ["R3", "R5", "R9"],
+      "algebra_rules": [
+        "R3",
+        "R5",
+        "R9"
+      ],
       "l0_ids": [],
       "dtype_note": "",
       "shape_note": "",
@@ -482,7 +704,10 @@
       "pick_file": "P-BRC-02.pto",
       "pattern_class": "group_bcast",
       "secondary_tags": [],
-      "algebra_rules": ["R0", "R3"],
+      "algebra_rules": [
+        "R0",
+        "R3"
+      ],
       "l0_ids": [],
       "dtype_note": "",
       "shape_note": "",
@@ -495,7 +720,9 @@
       "pick_file": "P-ID-01.pto",
       "pattern_class": "elementwise",
       "secondary_tags": [],
-      "algebra_rules": ["R0"],
+      "algebra_rules": [
+        "R0"
+      ],
       "l0_ids": [],
       "dtype_note": "",
       "shape_note": "",
@@ -508,7 +735,10 @@
       "pick_file": "P-INT-01.pto",
       "pattern_class": "dintlv",
       "secondary_tags": [],
-      "algebra_rules": ["R4", "R5"],
+      "algebra_rules": [
+        "R4",
+        "R5"
+      ],
       "l0_ids": [],
       "dtype_note": "",
       "shape_note": "",
@@ -521,7 +751,9 @@
       "pick_file": "P-GATH-01.pto",
       "pattern_class": "quant_dequant",
       "secondary_tags": [],
-      "algebra_rules": ["R7"],
+      "algebra_rules": [
+        "R7"
+      ],
       "l0_ids": [],
       "dtype_note": "",
       "shape_note": "",
@@ -534,7 +766,11 @@
       "pick_file": "Q-CI-PT-01.pto",
       "pattern_class": "cvt_256",
       "secondary_tags": [],
-      "algebra_rules": ["R0", "R1", "R5"],
+      "algebra_rules": [
+        "R0",
+        "R1",
+        "R5"
+      ],
       "l0_ids": [],
       "dtype_note": "256×fp32 → 256×f8e4m3",
       "shape_note": "256×fp32 → 256×f8e4m3",

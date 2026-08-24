@@ -180,7 +180,7 @@ class PtoVmiDemoCorpusTest(unittest.TestCase):
         for fam in DEMO_FAMILIES:
             family_dir = root / "dsl" / fam
             family_dir.mkdir(parents=True)
-            pick = VERIFIED_PICKS.get(fam, f"{fam}.py")
+            pick = VERIFIED_PICKS[fam]
             (family_dir / pick).write_text(
                 f"from ptodsl import pto\n# pto-vmi demo {fam}\n",
                 encoding="utf-8",

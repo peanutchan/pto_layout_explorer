@@ -42,7 +42,7 @@ GALLERY_EXTRA_IDS: tuple[str, ...] = (
 
 SKIP_GALLERY_DUP_OF_31: tuple[str, ...] = ("P-RED-01", "P-PACK-02", "P-NZ-01")
 
-# Remaining imported-31 families that still carry catalog L0 ids.
+# Catalog-mapped families on the live 31 (lost P-QUANT-01; gained P-GATH-01, P-QUANT-03).
 SEEDED_L0_OVERLAPS: tuple[str, ...] = (
     "AmaxPerBlockKernel",
     "RowMaxKernel",
@@ -52,12 +52,66 @@ SEEDED_L0_OVERLAPS: tuple[str, ...] = (
     "CastNd2nzKernel",
     "Fa4VsstbNzStoreKernel",
     "Fa2VsstbNzStoreKernel",
+    "DynamicBlockMxQuantGatherVfKernel",
+    "QuantMaxVfKernel",
 )
 
-# Catalog overlaps allowed on the live-swap six (no pattern_class yet).
-LIVE_SWAP_CATALOG_OVERLAPS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
-    "DynamicBlockMxQuantGatherVfKernel": (("P-GATH-01",), ("R7",)),
-    "QuantMaxVfKernel": (("P-QUANT-03",), ("R2", "R5", "R6")),
+LIVE_SWAP_SEED: dict[str, dict[str, object]] = {
+    "confusionSoftmaxGradArKernel": {
+        "pattern_class": "group_reduce",
+        "pick_file": "confusionSoftmaxGradArKernel_case0_fp32_fp32_64_128.py",
+        "algebra_rules": [],
+        "l0_ids": [],
+        "legal_site": "row vcadd then vbrc subtract",
+    },
+    "DynamicBlockMxQuantGatherVfKernel": {
+        "pattern_class": "group_reduce",
+        "pick_file": "DynamicBlockMxQuantGatherVfKernel_case0_fp16_u8_2.py",
+        "algebra_rules": ["R7"],
+        "l0_ids": ["P-GATH-01"],
+        "legal_site": "vselr vs vgather* vs materialize under index reuse",
+    },
+    "MergeModeKernel": {
+        "pattern_class": "elementwise",
+        "pick_file": "MergeModeKernel_case0_fp32_fp32_32_1020.py",
+        "algebra_rules": [],
+        "l0_ids": [],
+        "legal_site": "tail vsel keeps inactive lanes (MODE_MERGING)",
+    },
+    "GeluDynamicQuantWorkspaceKernel": {
+        "pattern_class": "group_reduce",
+        "pick_file": "GeluDynamicQuantWorkspaceKernel_case0_fp32_fp32_32_64.py",
+        "algebra_rules": [],
+        "l0_ids": [],
+        "legal_site": "vcmax of abs(x*scale) then vbrc + vmax(prevMax)",
+    },
+    "VFProcessSwigluVfKernel": {
+        "pattern_class": "swiglu",
+        "pick_file": "VFProcessSwigluVfKernel_case0_fp16_fp16_128_64.py",
+        "algebra_rules": [],
+        "l0_ids": [],
+        "legal_site": "contiguous silu(x0)*x1 keep-live",
+    },
+    "QuantMaxVfKernel": {
+        "pattern_class": "quant_dequant",
+        "pick_file": "QuantMaxVfKernel_case0_fp32_fp8_2048.py",
+        "algebra_rules": ["R2", "R5", "R6"],
+        "l0_ids": ["P-QUANT-03"],
+        "legal_site": "quant max/reduce/convert path; separate reduction and width-morph costs",
+    },
+}
+
+DEMO_PATTERN_COUNTS: dict[str, int] = {
+    "group_reduce": 6,
+    "group_bcast": 0,
+    "cvt_256": 1,
+    "pack_width": 2,
+    "nz_store": 4,
+    "dintlv": 0,
+    "hist": 2,
+    "swiglu": 3,
+    "elementwise": 8,
+    "quant_dequant": 5,
 }
 
 

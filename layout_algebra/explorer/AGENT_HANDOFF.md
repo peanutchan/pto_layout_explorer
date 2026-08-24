@@ -322,3 +322,23 @@ cd layout_algebra/explorer
 python3 -m unittest server.test_corpus_tags server.test_demo_corpus -v
 ```
 
+### Follow-up (same day): verified tags for the live-swap six
+
+Picker + seed now use the exact live `demo_kernels.md` order. The six
+swap-ins are tagged from pick DSLs (not invented):
+
+| Family | pattern_class | pick | rules / L0 |
+|--------|---------------|------|------------|
+| confusionSoftmaxGradArKernel | group_reduce | case0_fp32_fp32_64_128 | — |
+| DynamicBlockMxQuantGatherVfKernel | group_reduce | case0_fp16_u8_2 | R7 / P-GATH-01 |
+| MergeModeKernel | elementwise | case0_fp32_fp32_32_1020 | — |
+| GeluDynamicQuantWorkspaceKernel | group_reduce | case0_fp32_fp32_32_64 | — |
+| VFProcessSwigluVfKernel | swiglu | case0_fp16_fp16_128_64 | — |
+| QuantMaxVfKernel | quant_dequant | case0_fp32_fp8_2048 | R2,R5,R6 / P-QUANT-03 |
+
+Live-31 group counts: group_reduce 6, group_bcast 0, cvt_256 1,
+pack_width 2, nz_store 4, dintlv 0, hist 2, swiglu 3, elementwise 8,
+quant_dequant 5. Catalog-mapped families: **10**.
+
+Tag overrides remain UI-only. Do not grow Legal from a retag.
+

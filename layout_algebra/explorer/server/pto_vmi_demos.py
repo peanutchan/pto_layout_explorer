@@ -7,7 +7,6 @@ DSL is resolved at runtime from ``PTO_VMI_ROOT`` (default
 ``/home/happybot/projects/pto-vmi``) → ``dsl/<Family>/<picked>.py``.
 Optional override: ``templates_dsl/<Family>.py`` in this repo.
 Do not invent families or drop any of the 31.
-The six live-swap families have no verified pick filename yet.
 """
 
 from __future__ import annotations
@@ -22,8 +21,8 @@ TEMPLATES_DIR = EXPLORER_ROOT / "templates"
 
 DEFAULT_PTO_VMI_ROOT = Path("/home/happybot/projects/pto-vmi")
 
-# Live demo_kernels.md 31 (2026-08-24): 25 unchanged + 6 appended swap-ins.
-# Do not invent, do not drop. New six have no verified pick filename yet.
+# Live demo_kernels.md 31 (2026-08-24) — exact picker / seed order.
+# Do not invent, do not drop.
 DEMO_FAMILIES: tuple[str, ...] = (
     "AmaxPerBlockKernel",
     "AntiQuantComputeNKMxNz",
@@ -38,10 +37,16 @@ DEMO_FAMILIES: tuple[str, ...] = (
     "clippedSwigluKernel",
     "DintlvCmpHistVfKernel",
     "ComputeGeluTanhKernel",
+    "confusionSoftmaxGradArKernel",
+    "DynamicBlockMxQuantGatherVfKernel",
     "ExpertTokenHistVfKernel",
     "FakeQuantMinMaxArgsKernel",
     "SiluGradKernel",
+    "MergeModeKernel",
+    "GeluDynamicQuantWorkspaceKernel",
     "SigmoidGradKernel",
+    "VFProcessSwigluVfKernel",
+    "QuantMaxVfKernel",
     "RowMaxKernel",
     "SoftmaxGradKernel",
     "VFSwiGluKernel",
@@ -50,12 +55,6 @@ DEMO_FAMILIES: tuple[str, ...] = (
     "GroupNormSwishGradUnalignVfKernel",
     "Fa4VsstbNzStoreKernel",
     "Fa2VsstbNzStoreKernel",
-    "confusionSoftmaxGradArKernel",
-    "DynamicBlockMxQuantGatherVfKernel",
-    "MergeModeKernel",
-    "GeluDynamicQuantWorkspaceKernel",
-    "VFProcessSwigluVfKernel",
-    "QuantMaxVfKernel",
 )
 
 # Dropped from the earlier imported 31. Do not put these back in the picker.
@@ -93,10 +92,16 @@ VERIFIED_PICKS: dict[str, str] = {
     "clippedSwigluKernel": "clippedSwigluKernel_case0_fp16_fp16_32_128.py",
     "DintlvCmpHistVfKernel": "DintlvCmpHistVfKernel_case0_u8_u16_256.py",
     "ComputeGeluTanhKernel": "ComputeGeluTanhKernel_case1_fp32_fp32_32_64.py",
+    "confusionSoftmaxGradArKernel": "confusionSoftmaxGradArKernel_case0_fp32_fp32_64_128.py",
+    "DynamicBlockMxQuantGatherVfKernel": "DynamicBlockMxQuantGatherVfKernel_case0_fp16_u8_2.py",
     "ExpertTokenHistVfKernel": "ExpertTokenHistVfKernel_case1_u8_u32_256.py",
     "FakeQuantMinMaxArgsKernel": "FakeQuantMinMaxArgsKernel_case0_fp32_fp32_32_64.py",
     "SiluGradKernel": "SiluGradKernel_case0_fp16_fp16_128_64.py",
+    "MergeModeKernel": "MergeModeKernel_case0_fp32_fp32_32_1020.py",
+    "GeluDynamicQuantWorkspaceKernel": "GeluDynamicQuantWorkspaceKernel_case0_fp32_fp32_32_64.py",
     "SigmoidGradKernel": "SigmoidGradKernel_case0_fp16_fp16_128_64.py",
+    "VFProcessSwigluVfKernel": "VFProcessSwigluVfKernel_case0_fp16_fp16_128_64.py",
+    "QuantMaxVfKernel": "QuantMaxVfKernel_case0_fp32_fp8_2048.py",
     "RowMaxKernel": "RowMaxKernel_case0_fp32_fp32_128_64.py",
     "SoftmaxGradKernel": "SoftmaxGradKernel_case1_fp32_fp32_128_64.py",
     "VFSwiGluKernel": "VFSwiGluKernel_case1_fp16_fp16_128_128.py",
@@ -114,12 +119,8 @@ if set(DEMO_FAMILIES) & set(DROPPED_IMPORTED_FAMILIES):
     raise AssertionError("live 31 still contains a dropped imported family")
 if set(LIVE_SWAP_FAMILIES) - DEMO_FAMILY_SET:
     raise AssertionError("live-swap families missing from DEMO_FAMILIES")
-if not set(VERIFIED_PICKS).issubset(DEMO_FAMILY_SET):
-    raise AssertionError("VERIFIED_PICKS contains a family not in the live 31")
-if set(VERIFIED_PICKS) & set(LIVE_SWAP_FAMILIES):
-    raise AssertionError("do not invent verified pick files for the live-swap six")
-if DEMO_FAMILY_SET - set(VERIFIED_PICKS) != set(LIVE_SWAP_FAMILIES):
-    raise AssertionError("only the live-swap six may lack a verified pick")
+if set(DEMO_FAMILIES) != set(VERIFIED_PICKS):
+    raise AssertionError("DEMO_FAMILIES and VERIFIED_PICKS are out of sync")
 
 
 def _never(value: object) -> None:

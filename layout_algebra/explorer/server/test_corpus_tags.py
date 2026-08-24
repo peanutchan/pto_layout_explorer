@@ -5,8 +5,9 @@ from __future__ import annotations
 import unittest
 
 from .corpus_tags import (
+    DEMO_PATTERN_COUNTS,
     GALLERY_EXTRA_IDS,
-    LIVE_SWAP_CATALOG_OVERLAPS,
+    LIVE_SWAP_SEED,
     PATTERN_CLASSES,
     RULE_IDS,
     SEEDED_L0_OVERLAPS,
@@ -17,7 +18,12 @@ from .corpus_tags import (
     group_key,
     load_corpus_seed,
 )
-from .pto_vmi_demos import DEMO_FAMILIES, DROPPED_IMPORTED_FAMILIES, LIVE_SWAP_FAMILIES
+from .pto_vmi_demos import (
+    DEMO_FAMILIES,
+    DROPPED_IMPORTED_FAMILIES,
+    LIVE_SWAP_FAMILIES,
+    VERIFIED_PICKS,
+)
 
 
 class CorpusSeedTest(unittest.TestCase):
@@ -33,7 +39,7 @@ class CorpusSeedTest(unittest.TestCase):
         self.assertEqual(len(self.demos), 31)
         self.assertEqual(len(self.gallery), 8)
         self.assertEqual(len(self.rows), 39)
-        self.assertEqual({row["id"] for row in self.demos}, set(DEMO_FAMILIES))
+        self.assertEqual([row["id"] for row in self.demos], list(DEMO_FAMILIES))
         self.assertEqual([row["id"] for row in self.gallery], list(GALLERY_EXTRA_IDS))
 
     def test_no_q_ci_pt_02_and_no_dropped_imported_families(self) -> None:
@@ -45,17 +51,14 @@ class CorpusSeedTest(unittest.TestCase):
             self.assertNotIn(extra, ids)
 
     def test_group_bcast_and_dintlv_empty_on_the_31(self) -> None:
-        demo_classes = {row["pattern_class"] for row in self.demos}
-        self.assertNotIn("group_bcast", demo_classes)
-        self.assertNotIn("dintlv", demo_classes)
-        self.assertEqual(
-            [row["id"] for row in self.demos if row["pattern_class"] == "group_bcast"],
-            [],
-        )
-        self.assertEqual(
-            [row["id"] for row in self.demos if row["pattern_class"] == "dintlv"],
-            [],
-        )
+        counts = {
+            cls: sum(1 for row in self.demos if row["pattern_class"] == cls)
+            for cls in PATTERN_CLASSES
+        }
+        self.assertEqual(counts, DEMO_PATTERN_COUNTS)
+        self.assertEqual(counts["group_bcast"], 0)
+        self.assertEqual(counts["dintlv"], 0)
+        self.assertEqual(sum(counts.values()), 31)
 
     def test_gallery_fills_group_bcast_and_dintlv(self) -> None:
         bcast = [row["id"] for row in self.gallery if row["pattern_class"] == "group_bcast"]
@@ -63,60 +66,50 @@ class CorpusSeedTest(unittest.TestCase):
         self.assertEqual(bcast, ["Q-VMI-01", "Q-VMI-03", "P-BRC-02"])
         self.assertEqual(dintlv, ["P-INT-01"])
 
-    def test_live_swap_six_stay_untagged(self) -> None:
-        for fam in LIVE_SWAP_FAMILIES:
+    def test_live_swap_six_tags_from_pick_dsls(self) -> None:
+        for fam, expected in LIVE_SWAP_SEED.items():
             row = self.by_id[fam]
-            self.assertIsNone(row["pattern_class"], fam)
-            self.assertEqual(row["legal_site"], "pending", fam)
-            self.assertIsNone(row["pick_file"], fam)
-            self.assertEqual(row["secondary_tags"], [], fam)
+            self.assertEqual(row["pattern_class"], expected["pattern_class"], fam)
+            self.assertEqual(row["pick_file"], expected["pick_file"], fam)
+            self.assertEqual(row["pick_file"], VERIFIED_PICKS[fam], fam)
+            self.assertEqual(row["algebra_rules"], expected["algebra_rules"], fam)
+            self.assertEqual(row["l0_ids"], expected["l0_ids"], fam)
+            self.assertEqual(row["legal_site"], expected["legal_site"], fam)
             self.assertEqual(row["corpus"], "pto_vmi_demo", fam)
+            self.assertNotEqual(row["legal_site"], "pending", fam)
 
-    def test_live_swap_do_not_invent_rules_except_known_catalog(self) -> None:
-        for fam in LIVE_SWAP_FAMILIES:
-            row = self.by_id[fam]
-            allowed = LIVE_SWAP_CATALOG_OVERLAPS.get(fam)
-            if allowed is None:
-                self.assertEqual(row["algebra_rules"], [], fam)
-                self.assertEqual(row["l0_ids"], [], fam)
-                continue
-            l0, rules = allowed
-            self.assertEqual(tuple(row["l0_ids"]), l0, fam)
-            self.assertEqual(tuple(row["algebra_rules"]), rules, fam)
-
-    def test_remaining_seeded_l0_overlaps(self) -> None:
-        """8 leftover mapped families from the imported 31; FlatQuant/P-QUANT-01 dropped."""
-        self.assertEqual(len(SEEDED_L0_OVERLAPS), 8)
+    def test_catalog_mapped_families_are_10(self) -> None:
+        """Lost P-QUANT-01 with FlatQuant; gained P-GATH-01 and P-QUANT-03."""
+        self.assertEqual(len(SEEDED_L0_OVERLAPS), 10)
+        mapped = [row["id"] for row in self.demos if row["l0_ids"]]
+        self.assertEqual(set(mapped), set(SEEDED_L0_OVERLAPS))
         for fam in SEEDED_L0_OVERLAPS:
             row = self.by_id[fam]
             self.assertTrue(row["l0_ids"], fam)
-            self.assertIsNotNone(row["pattern_class"], fam)
-            self.assertNotEqual(row["legal_site"], "pending", fam)
+            self.assertTrue(row["algebra_rules"], fam)
 
     def test_payload_and_pattern_class_switch_are_exhaustive(self) -> None:
         payload = corpus_payload()
         self.assertEqual(payload["demo_count"], 31)
         self.assertEqual(payload["gallery_count"], 8)
-        self.assertEqual(payload["pending_count"], 6)
+        self.assertEqual(payload["pending_count"], 0)
         self.assertEqual(payload["pattern_classes"], list(PATTERN_CLASSES))
-        self.assertEqual(payload["rules"][0]["id"], "R0")
         self.assertEqual([r["id"] for r in payload["rules"]], list(RULE_IDS))
         self.assertNotIn("Q-CI-PT-02", payload["picker_ids"])
-        seen: set[str] = set()
         for row in self.rows:
             key = group_key(row["pattern_class"])
-            if row["pattern_class"] is None:
+            if row["corpus"] == "pto_vmi_demo":
+                self.assertIn(key, DEMO_PATTERN_COUNTS)
+                self.assertNotEqual(key, "pending")
+            elif row["pattern_class"] is None:
                 self.assertEqual(key, "pending")
             else:
                 self.assertEqual(key, row["pattern_class"])
-            seen.add(key)
-        self.assertIn("pending", seen)
-        self.assertIn("group_reduce", seen)
-        self.assertIn("group_bcast", seen)
 
     def test_picker_id_is_the_family_name(self) -> None:
         for row in self.rows:
             self.assertEqual(row["id"], row["family"])
+        self.assertEqual(set(LIVE_SWAP_FAMILIES), set(LIVE_SWAP_SEED))
 
 
 if __name__ == "__main__":
