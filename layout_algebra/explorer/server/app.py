@@ -140,7 +140,25 @@ def health() -> dict[str, Any]:
 
 @app.get("/api/templates")
 def templates() -> dict[str, Any]:
-    return {"templates": pipeline.list_templates()}
+    rows = pipeline.list_templates()
+    demos = [t for t in rows if t.get("corpus") == "pto_vmi_demo"]
+    gallery = [t for t in rows if t.get("corpus") == "gallery"]
+    l0 = [t for t in rows if t.get("l0_locked")]
+    return {
+        "templates": rows,
+        "corpus": "pto_vmi_demo+gallery+l0",
+        "corpus_count": len(rows),
+        "demo_count": len(demos),
+        "gallery_count": len(gallery),
+        "l0_count": len(l0),
+        "corpus_note": (
+            "Lok's 31 demo is pto-vmi docs/demo_kernels.md (31 families), "
+            "resolved from PTO_VMI_ROOT/dsl/<Family>/. L0 locked IDs stay a "
+            f"separate group. Picker = {len(demos)} pto-vmi demos + "
+            f"{len(gallery)} gallery fixtures + {len([t for t in rows if t.get('corpus') == 'l0_locked'])} "
+            "L0-only rows. No invented IDs."
+        ),
+    }
 
 
 @app.get("/api/templates/{pattern_id}")
@@ -209,7 +227,7 @@ def auto_infer(body: EnumerateBody) -> dict[str, Any]:
 
 @app.post("/api/inference_lab")
 def inference_lab_view(body: EnumerateBody) -> dict[str, Any]:
-    """Expand-site Legal tree + rooftop + residual (Q-VMI-01 first slice)."""
+    """Legal tree + rooftop + residual (Q-VMI-01 specialized; others generic)."""
     vmi = body.vmi_source
     if not vmi.strip() and body.pattern_id:
         pattern = pipeline.get_pattern(body.pattern_id)

@@ -129,13 +129,14 @@
     Argue <b>why a mapping is Legal</b> (decision tree), then score it with a
     <b>rooftop</b>, then a <b>θ residual</b>. This is not a viewer of a lowering
     PTOAS already picked and not a Compact→Expand→KeepLive morph dump.
-    First slice: <b>Q-VMI-01</b>. Agents refine inferences; they do not edit PTOAS C++.
-    See <code>AGENT_HANDOFF.md</code>.
+    <b>Q-VMI-01</b> is the specialized expand-site slice; every other gallery
+    fixture still analyzes from its <code>.pto</code> VMI. Agents refine
+    inferences; they do not edit PTOAS C++. See <code>AGENT_HANDOFF.md</code>.
   </p>
 </header>
 <main>
   <div class="row">
-    <label class="grow">Benchmark template (optional seed)
+    <label class="grow">Benchmark template <span class="note" id="benchCorpusNote"></span>
       <select id="bench"></select>
     </label>
     <label>m<input id="m" type="number" value="8" style="width:72px"/></label>
@@ -160,9 +161,9 @@
   <div class="space"><strong>Layout space:</strong> <span id="space"></span></div>
 
   <div class="card lab" id="inferenceLabCard">
-    <h2>Expand-site inference <span class="pill ok">A Legal tree</span><span class="pill warn">B rooftop STUB</span><span class="pill warn">C residual STUB</span></h2>
+    <h2 id="inferenceLabTitle">Inference lab <span class="pill ok">A Legal tree</span><span class="pill warn">B rooftop STUB</span><span class="pill warn">C residual STUB</span></h2>
     <div class="body" id="inferenceLab">
-      <span class="note">Open <b>Q-VMI-01</b> (default) — the tree is the primary object.</span>
+      <span class="note">Open a gallery fixture — Q-VMI-01 is the specialized expand-site slice; others use a per-pattern tree from the .pto VMI.</span>
     </div>
   </div>
 
@@ -803,12 +804,35 @@ async function loadTemplates() {
   const data = await api('/api/templates');
   const sel = document.getElementById('bench');
   sel.innerHTML = '';
-  data.templates.forEach(t => {
-    const o = document.createElement('option');
-    o.value = t.id;
-    o.textContent = `${t.id} — ${t.title}${t.has_dsl ? ' · PTO DSL' : ' · VMI fixture only'}`;
-    sel.appendChild(o);
-  });
+  const templates = data.templates || [];
+  const demos = templates.filter(t => t.corpus === 'pto_vmi_demo');
+  const gallery = templates.filter(t => t.corpus === 'gallery');
+  const l0only = templates.filter(t => t.corpus === 'l0_locked');
+  function addGroup(label, rows) {
+    if (!rows.length) return;
+    const group = document.createElement('optgroup');
+    group.label = label;
+    rows.forEach(t => {
+      const o = document.createElement('option');
+      o.value = t.id;
+      const kind = t.has_dsl
+        ? 'PTO DSL'
+        : (t.has_vmi_fixture ? 'VMI fixture' : 'fixture missing');
+      o.textContent = `${t.id} — ${t.title} · ${kind}`;
+      group.appendChild(o);
+    });
+    sel.appendChild(group);
+  }
+  addGroup(`pto-vmi demos (${demos.length})`, demos);
+  addGroup(`Gallery fixtures (${gallery.length})`, gallery);
+  addGroup(`L0 locked, no fixture (${l0only.length})`, l0only);
+  const note = document.getElementById('benchCorpusNote');
+  if (note) {
+    const nDemo = data.demo_count || demos.length;
+    const nGallery = data.gallery_count || gallery.length;
+    const nL0 = data.l0_count || (gallery.filter(t => t.l0_locked).length + l0only.length);
+    note.textContent = `· ${nDemo} pto-vmi demos · ${nGallery} fixtures · ${nL0} L0`;
+  }
   const h = await api('/api/health');
   document.getElementById('health').textContent = h.ok ? 'ok' : 'down';
   state.dslCompile = null;
@@ -874,11 +898,19 @@ async function analyze() {
   state.analysis = data;
   state.pathEmits = data.compile_results || {};
   const p = data.pattern;
-  if (!state.dslCompile && p.dsl_source && !document.getElementById('dsl').dataset.touched) {
+  const hasDsl = Boolean(data.has_dsl || (p.dsl_source || '').trim());
+  if (!state.dslCompile && hasDsl && !document.getElementById('dsl').dataset.touched) {
     document.getElementById('dsl').value = p.dsl_source;
     syncGutter(document.getElementById('dsl'), document.getElementById('dslGutter'));
     await compileDsl({reanalyze: true});
     return;
+  }
+  if (!hasDsl) {
+    document.getElementById('dsl').value = '';
+    syncGutter(document.getElementById('dsl'), document.getElementById('dslGutter'));
+    const status = document.getElementById('dslStatus');
+    status.textContent = 'VMI fixture only (no PTO DSL)';
+    status.className = 'pill warn';
   }
   if (!document.getElementById('vmi').dataset.generated) {
     document.getElementById('vmi').value = p.vmi_source || p.logical_ir || '';
@@ -970,10 +1002,15 @@ function renderInferenceLab(lab, patternId) {
     host.innerHTML = '<span class="note">no inference_lab payload</span>';
     return;
   }
+  const title = document.getElementById('inferenceLabTitle');
+  if (title) {
+    const slice = lab.slice === 'Q-VMI-01' ? 'Q-VMI-01 expand-site' : 'per-pattern';
+    title.innerHTML = `Inference lab · ${escHtml(slice)} <span class="pill ok">A Legal tree</span><span class="pill warn">B rooftop STUB</span><span class="pill warn">C residual STUB</span>`;
+  }
   if (!lab.ok || !lab.supported) {
     host.innerHTML =
-      `<p class="note">${escHtml(lab.note || 'First slice is Q-VMI-01 only.')}</p>` +
-      `<p class="note">Switch the template to <b>Q-VMI-01</b> for the Legal tree + rooftop.</p>`;
+      `<p class="note">${escHtml(lab.note || 'No VMI to analyze for this template.')}</p>` +
+      `<p class="note">Need a <code>.pto</code> fixture or compiled PTO DSL — not an empty lab.</p>`;
     return;
   }
   const layers = lab.layers || {};
@@ -1805,6 +1842,7 @@ async function runExactCa() {
   }
 }
 
+let dslTimer = null;
 document.getElementById('btnAnalyze').onclick = analyze;
 document.getElementById('btnCompileDsl').onclick = () => compileDsl({reanalyze: true});
 document.getElementById('btnCompileCand').onclick = compileAllCandidates;
@@ -1817,12 +1855,16 @@ document.getElementById('btnExactCa').onclick = runExactCa;
 document.getElementById('btnAutoInfer').onclick = runAutoInfer;
 document.getElementById('btnApplyAutoChampion').onclick = seedAlgebraFromAutoChampion;
 document.getElementById('bench').onchange = () => {
+  clearTimeout(dslTimer);
   state.dslCompile = null;
   state.dslProvenance = null;
   document.getElementById('dsl').dataset.touched = '';
   document.getElementById('vmi').dataset.generated = '';
   document.getElementById('dsl').value = '';
   document.getElementById('vmi').value = '';
+  const status = document.getElementById('dslStatus');
+  status.textContent = 'loading fixture…';
+  status.className = 'pill warn';
   analyze();
 };
 wireLinedEditor('dsl', 'dslGutter');
@@ -1830,7 +1872,6 @@ wireLinedEditor('vmi', 'vmiGutter');
 wireLinedEditor('algebra', 'algebraGutter');
 renderDslExampleButtons();
 document.getElementById('btnApplyResidency').onclick = applyResidencyToAlgebra;
-let dslTimer = null;
 document.getElementById('dsl').addEventListener('input', () => {
   document.getElementById('dsl').dataset.touched = '1';
   state.dslCompile = null;

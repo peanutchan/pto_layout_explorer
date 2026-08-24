@@ -31,6 +31,13 @@ from cost_model import (  # type: ignore  # noqa: E402
 from . import ca_map  # noqa: E402
 from .factory_synopsis import factory_synopsis  # noqa: E402
 from .inference_lab import build_inference_lab  # noqa: E402
+from .l0_corpus import expand_l0_ids, l0_stub_pattern  # noqa: E402
+from .pto_vmi_demos import (  # noqa: E402
+    DEMO_FAMILIES,
+    demo_pattern,
+    demo_picker_row,
+    resolve_dsl_path,
+)
 
 # Map explorer path ids → cost_model names
 COST_ALIAS = {
@@ -84,7 +91,11 @@ def get_pattern(pattern_id: str) -> dict[str, Any] | None:
     for p in load_patterns()["patterns"]:
         if p["id"] == pattern_id:
             return deepcopy(p)
-    return None
+    demo = demo_pattern(pattern_id)
+    if demo:
+        return deepcopy(demo)
+    stub = l0_stub_pattern(pattern_id)
+    return deepcopy(stub) if stub else None
 
 
 def inject_ptoas_current(pattern: dict[str, Any]) -> dict[str, Any]:
@@ -103,8 +114,14 @@ def inject_ptoas_current(pattern: dict[str, Any]) -> dict[str, Any]:
         pattern.setdefault("dsl_source", dsl_template.read_text())
         pattern.setdefault("source_kind", "pto_dsl_python")
     else:
-        pattern.setdefault("dsl_source", "")
-        pattern.setdefault("source_kind", "unified_vmi_ir_fallback")
+        demo_dsl = resolve_dsl_path(str(pattern.get("id") or ""))
+        if demo_dsl is not None:
+            pattern.setdefault("dsl_source", demo_dsl.read_text())
+            pattern.setdefault("source_kind", "pto_dsl_python")
+            pattern.setdefault("corpus", "pto_vmi_demo")
+        else:
+            pattern.setdefault("dsl_source", "")
+            pattern.setdefault("source_kind", "unified_vmi_ir_fallback")
     return pattern
 
 
@@ -356,7 +373,9 @@ def mi_from_morphs(morphs: list[str]) -> str:
 
 
 def list_templates() -> list[dict[str, Any]]:
-    out = []
+    out = [demo_picker_row(fam) for fam in DEMO_FAMILIES]
+    l0_ids = expand_l0_ids()
+    l0_set = set(l0_ids)
     for p in load_patterns()["patterns"]:
         p = inject_ptoas_current(p)
         legal = [
@@ -367,6 +386,7 @@ def list_templates() -> list[dict[str, Any]]:
         ]
         scored = _score_pattern_paths(p)
         best = scored.get("cost_model_best_id")
+        vmi_path = TEMPLATES_DIR / f"{p['id']}.pto"
         out.append(
             {
                 "id": p["id"],
@@ -381,6 +401,39 @@ def list_templates() -> list[dict[str, Any]]:
                 "cost_model_best_id": best,
                 "default_slots": default_slots(p, best),
                 "has_dsl": bool(p.get("dsl_source")),
+                "has_vmi_fixture": vmi_path.exists(),
+                "source_kind": p.get("source_kind") or "",
+                "corpus": "gallery",
+                "l0_locked": p["id"] in l0_set,
+                "fixture_missing": not vmi_path.exists(),
+            }
+        )
+    seen = {t["id"] for t in out}
+    for bid in l0_ids:
+        if bid in seen:
+            continue
+        stub = l0_stub_pattern(bid)
+        if not stub:
+            continue
+        out.append(
+            {
+                "id": stub["id"],
+                "title": stub["title"],
+                "family": stub["family"],
+                "rules": stub["rules"],
+                "dtype": stub["dtype"],
+                "G": stub["G"],
+                "layout_space": stub["layout_space"],
+                "n_paths": 0,
+                "n_legal": 0,
+                "cost_model_best_id": None,
+                "default_slots": [],
+                "has_dsl": False,
+                "has_vmi_fixture": False,
+                "source_kind": "l0_locked",
+                "corpus": "l0_locked",
+                "l0_locked": True,
+                "fixture_missing": True,
             }
         )
     return out
@@ -605,11 +658,13 @@ def analyze(
         }
 
     # Resolve the editable VMI module (template or user paste).
-    if vmi_source is not None:
+    # Blank text is not a fixture — fall back to templates/<id>.pto so
+    # no-DSL gallery rows still analyze. inject_* uses setdefault, so a
+    # real pasted VMI wins and DSL metadata still attaches.
+    if vmi_source is not None and str(vmi_source).strip():
         pattern["vmi_source"] = vmi_source
         pattern["logical_ir"] = vmi_source
-    else:
-        pattern = inject_ptoas_current(pattern)
+    pattern = inject_ptoas_current(pattern)
     vmi = pattern.get("vmi_source") or pattern.get("logical_ir") or ""
 
     if G is not None:
@@ -707,7 +762,9 @@ def analyze(
         pattern_id=pattern["id"],
         G=int(pattern.get("G") or 8),
         dtype=str(pattern.get("dtype") or "f32"),
+        auto_infer=auto_meta,
     )
+    has_dsl = bool(str(pattern.get("dsl_source") or "").strip())
     return {
         "pattern": pattern,
         "vars": {"m": m, "n": n, "G": pattern["G"], "dtype": pattern["dtype"]},
@@ -718,12 +775,14 @@ def analyze(
         "inferred": inferred_meta,
         "auto_infer": auto_meta,
         "inference_lab": inference_lab,
+        "has_dsl": has_dsl,
         "path_source": "inferred_from_vmi" if inferred_meta else "catalog",
         "compile_results": compile_results,
         "note": (
-            "Primary object is inference_lab (Legal tree + rooftop + residual) "
-            "on Q-VMI-01. Morph-path tables are secondary compiler evidence. "
-            "auto_infer = residency witnesses + TargetCaps argmin. "
+            "Primary object is inference_lab (Legal tree + rooftop + residual). "
+            "Q-VMI-01 uses the specialized expand-site slice; other gallery "
+            "fixtures use a generic tree from the .pto VMI + auto_infer. "
+            "Morph-path tables are secondary compiler evidence. "
             "Intent sketch ≠ compiler VPTO. Proven paths require CA evidence."
         ),
     }
