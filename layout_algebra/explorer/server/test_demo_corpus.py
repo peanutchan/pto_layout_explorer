@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 import unittest
 from pathlib import Path
 
 from .inference_lab import build_inference_lab
 from .l0_corpus import expand_l0_ids
-from .pipeline import TEMPLATES_DIR, analyze, list_templates, load_patterns
+from .pipeline import TEMPLATES_DIR, analyze, get_pattern, list_templates, load_patterns
+from .pto_vmi_demos import DEMO_FAMILIES, VERIFIED_PICKS, is_demo_family
 
 EXPLORER = Path(__file__).resolve().parents[1]
 
@@ -45,7 +48,7 @@ class GalleryDemoCorpusTest(unittest.TestCase):
         for bid in l0:
             self.assertIn(bid, picker_ids, msg=bid)
         extras = set(picker_ids) - set(l0)
-        self.assertEqual(extras, {"TK-MHC-RED-01"})
+        self.assertIn("TK-MHC-RED-01", extras)
         missing = [t for t in templates if t.get("fixture_missing")]
         self.assertTrue(missing)
         self.assertTrue(all(not t.get("has_vmi_fixture") for t in missing))
@@ -151,11 +154,65 @@ class CorpusSearchHonestyTest(unittest.TestCase):
         self.assertNotIn("First slice is Q-VMI-01 only", lab.get("note") or "")
 
     def test_repo_has_no_fabricated_31_demo_file(self) -> None:
-        """Guard: do not invent a 31-row file. L0 comes from verification_matrix."""
+        """Guard: do not invent a 31-row file. L0 is not the pto-vmi 31."""
         self.assertFalse((EXPLORER / "demo_31.json").exists())
         patterns = json.loads((EXPLORER / "patterns.json").read_text())
         self.assertEqual(len(patterns["patterns"]), 11)
         self.assertEqual(len(expand_l0_ids()), 57)
+        self.assertEqual(len(DEMO_FAMILIES), 31)
+        self.assertFalse(is_demo_family("Q-CI-PT-02"))
+
+
+class PtoVmiDemoCorpusTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        root = Path(self._tmp.name)
+        for fam in DEMO_FAMILIES:
+            family_dir = root / "dsl" / fam
+            family_dir.mkdir(parents=True)
+            pick = VERIFIED_PICKS[fam]
+            (family_dir / pick).write_text(
+                f"from ptodsl import pto\n# pto-vmi demo {fam}\n",
+                encoding="utf-8",
+            )
+        self._old_root = os.environ.get("PTO_VMI_ROOT")
+        os.environ["PTO_VMI_ROOT"] = str(root)
+
+    def tearDown(self) -> None:
+        if self._old_root is None:
+            os.environ.pop("PTO_VMI_ROOT", None)
+        else:
+            os.environ["PTO_VMI_ROOT"] = self._old_root
+        self._tmp.cleanup()
+
+    def test_list_templates_includes_all_31_with_dsl(self) -> None:
+        rows = [t for t in list_templates() if t.get("corpus") == "pto_vmi_demo"]
+        ids = [t["id"] for t in rows]
+        self.assertEqual(ids, list(DEMO_FAMILIES))
+        self.assertEqual(len(rows), 31)
+        for row in rows:
+            self.assertTrue(row["has_dsl"], row["id"])
+            self.assertFalse(row.get("fixture_missing"), row["id"])
+            self.assertEqual(row["corpus"], "pto_vmi_demo")
+
+    def test_rowmax_analyze_attaches_dsl_not_fixture_missing(self) -> None:
+        pattern = get_pattern("RowMaxKernel")
+        self.assertIsNotNone(pattern)
+        self.assertIn("from ptodsl import pto", pattern.get("dsl_source") or "")
+        data = analyze(pattern_id="RowMaxKernel", vmi_source="", infer_paths=True)
+        self.assertTrue(data["has_dsl"])
+        self.assertIn("from ptodsl import pto", data["pattern"].get("dsl_source") or "")
+        lab = data["inference_lab"]
+        self.assertTrue(lab["ok"])
+        self.assertTrue(lab["supported"])
+        self.assertEqual(lab["slice"], "generic")
+        self.assertFalse(lab.get("facts", {}).get("fixture_missing"))
+        self.assertNotEqual(lab["leaves"][0]["id"], "fixture_missing")
+        self.assertNotIn("First slice is Q-VMI-01 only", lab.get("note") or "")
+
+    def test_q_ci_pt_02_is_not_a_demo_family(self) -> None:
+        self.assertFalse(is_demo_family("Q-CI-PT-02"))
+        self.assertNotIn("Q-CI-PT-02", DEMO_FAMILIES)
 
 
 if __name__ == "__main__":

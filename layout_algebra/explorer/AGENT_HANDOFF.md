@@ -250,3 +250,26 @@ edits. Auth unchanged.
 | File | Why |
 |------|-----|
 | `templates_dsl/Q-VMI-01.py` | Tiled E/BLOCK kernel (`VL=256`, `G=8`, masks inside the VL loop). |
+
+### 2026-08-24 UTC — pto-vmi 31 demo families are the real “31 demo”
+
+Correction: Lok’s “31 demo” is **not** `L0_locked_ids`. It is the pto-vmi
+kernel list in `docs/demo_kernels.md` (heading “demo kenrels(30)”, 31
+family names). Each family has real PTO DSL under
+`PTO_VMI_ROOT/dsl/<Family>/` (default `/home/happybot/projects/pto-vmi`).
+This repo does **not** vendor the 31 sources. Optional override remains
+`templates_dsl/<Family>.py`.
+
+Picker first optgroup: `pto-vmi demos (N)` with `has_dsl` when the .py
+exists. Selecting `RowMaxKernel` (or any of the 31) loads that DSL and
+compiles like Q-VMI-01. Empty VMI + DSL does **not** go through
+`_missing_fixture_lab`. Q-VMI-01 specialized tree is unchanged. Q-CI-PT-02
+is TileLang SimtVF and is **not** given a fake `.py`.
+
+| File | Why |
+|------|-----|
+| `server/pto_vmi_demos.py` (new) | Exact 31 families + verified picks; resolve from `PTO_VMI_ROOT`. |
+| `server/pipeline.py` | `get_pattern` / `list_templates` / inject accept demo family ids. |
+| `server/inference_lab.py` | Demo + empty VMI → `dsl_pending` generic lab, not fixture_missing. |
+| `index.html` | First optgroup is pto-vmi demos. |
+| `run_server.sh` | Default `PTO_VMI_ROOT` when the pto-b10 tree exists. |

@@ -35,6 +35,7 @@ from cost_model import load_caps, score_group_expand  # type: ignore  # noqa: E4
 from .anchors import _scan_sites
 from .enumerate import VMIFacts, analyze_vmi
 from .l0_corpus import is_l0_id
+from .pto_vmi_demos import is_demo_family, load_dsl_source
 
 EXPLORER_ROOT = Path(__file__).resolve().parents[1]
 LAYOUT_ROOT = EXPLORER_ROOT.parent
@@ -657,6 +658,81 @@ def build_inference_lab(
     )
 
 
+def _dsl_attached_lab(pattern_id: str) -> dict[str, Any]:
+    """pto-vmi demo (or other DSL family) with no compiled VMI yet — not fixture_missing."""
+    tree = TreeNode(
+        id="obligation",
+        question="Layout obligation?",
+        answer="PTO DSL attached — compile to VMI",
+        taken=True,
+        why=(
+            f"{pattern_id} is a pto-vmi demo family with real PTO DSL. "
+            "Compile DSL → VMI, then the generic inference tree fills from IR. "
+            "Not an L0 fixture-missing row."
+        ),
+        leaf_ids=["dsl_pending"],
+    )
+    leaf = {
+        "id": "dsl_pending",
+        "label": "PTO DSL attached",
+        "legal": True,
+        "why": "DSL source is present. Compile to generate VMI for the generic lab.",
+        "isa_hint": "none",
+        "site": None,
+        "rooftop": {"stub": True, "total": None, "terms": []},
+        "ptoas_pick": False,
+    }
+    return {
+        "ok": True,
+        "supported": True,
+        "pattern_id": pattern_id,
+        "slice": "generic",
+        "layers": _layers_doc(),
+        "argument": (
+            f"{pattern_id}: PTO DSL is attached. Compile it to unified VMI "
+            "for a per-pattern tree (not the Q-VMI-01 vselr/vdup story)."
+        ),
+        "facts": {
+            "fixture_missing": False,
+            "dsl_pending": True,
+            "obligation": "PTO DSL attached",
+            "primary_G": None,
+            "dtype": None,
+        },
+        "site": {
+            "expand": None,
+            "compact_producer": None,
+            "compact_store": None,
+            "consumers": [],
+        },
+        "tree": asdict(tree),
+        "leaves": [leaf],
+        "pick": {
+            "source": "pto_vmi_demo",
+            "leaf_id": "dsl_pending",
+            "label": leaf["label"],
+            "highlighted": False,
+            "note": "Compile PTO DSL to VMI before scoring leaves.",
+        },
+        "residual": {
+            "stub": True,
+            "label": "θ residual (CA − rooftop)",
+            "value": None,
+            "unit": "cyc",
+            "pick_leaf": None,
+            "pick_rooftop": None,
+            "rooftop_best_leaf": None,
+            "rooftop_best_total": None,
+            "exact_ca": None,
+            "note": "DSL not yet compiled to VMI.",
+        },
+        "catalog_soft_scores": {},
+        "cost_K": None,
+        "stub_banner": "pto-vmi demo DSL attached. Generic lab after compile.",
+        "note": "pto-vmi demo — DSL present, fixture_missing is false.",
+    }
+
+
 def _missing_fixture_lab(pattern_id: str) -> dict[str, Any]:
     """L0 locked ID with no .pto in this snapshot — listable, not a crash."""
     tree = TreeNode(
@@ -936,6 +1012,8 @@ def _build_generic_lab(
 ) -> dict[str, Any]:
     """Generic Legal tree from fixture VMI + auto_infer. No Q-VMI-01 requirement."""
     if not (vmi_source or "").strip():
+        if is_demo_family(pattern_id) or load_dsl_source(pattern_id).strip():
+            return _dsl_attached_lab(pattern_id)
         if is_l0_id(pattern_id):
             return _missing_fixture_lab(pattern_id)
         return _empty_lab(

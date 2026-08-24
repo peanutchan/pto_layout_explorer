@@ -2,8 +2,8 @@
 
 Source of truth: ``layout_algebra/verification_matrix.json`` → ``L0_locked_ids``,
 expanded the same way as ``scripts/gen_l0_worksheets.py`` (CAST* → 16 dtype
-pairs). That is the catalog Lok called the “31 demo” set — the real expanded
-count is 57, not a fabricated 31-row file.
+pairs). This is the L0 locked catalog (57 IDs), **not** Lok's 31 pto-vmi
+demo families (see ``pto_vmi_demos.py`` / ``docs/demo_kernels.md``).
 """
 
 from __future__ import annotations

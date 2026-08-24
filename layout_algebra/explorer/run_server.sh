@@ -14,6 +14,9 @@ else
 fi
 HOST="${HOST:-0.0.0.0}"
 PORT="${PORT:-8765}"
+if [[ -z "${PTO_VMI_ROOT:-}" && -d /home/happybot/projects/pto-vmi ]]; then
+  export PTO_VMI_ROOT=/home/happybot/projects/pto-vmi
+fi
 
 if [[ -f "$ROOT/.env" ]]; then
   set -a

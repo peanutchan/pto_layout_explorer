@@ -141,20 +141,22 @@ def health() -> dict[str, Any]:
 @app.get("/api/templates")
 def templates() -> dict[str, Any]:
     rows = pipeline.list_templates()
+    demos = [t for t in rows if t.get("corpus") == "pto_vmi_demo"]
     gallery = [t for t in rows if t.get("corpus") == "gallery"]
     l0 = [t for t in rows if t.get("l0_locked")]
     return {
         "templates": rows,
-        "corpus": "gallery+l0",
+        "corpus": "pto_vmi_demo+gallery+l0",
         "corpus_count": len(rows),
+        "demo_count": len(demos),
         "gallery_count": len(gallery),
         "l0_count": len(l0),
         "corpus_note": (
-            "Lok's “31 demo” is the L0 locked catalog in "
-            "verification_matrix.json (57 IDs after CAST×16, same expansion "
-            f"as gen_l0_worksheets). Picker = {len(gallery)} gallery fixtures "
-            f"+ {len(rows) - len(gallery)} L0-only rows (fixture missing). "
-            "No invented IDs."
+            "Lok's 31 demo is pto-vmi docs/demo_kernels.md (31 families), "
+            "resolved from PTO_VMI_ROOT/dsl/<Family>/. L0 locked IDs stay a "
+            f"separate group. Picker = {len(demos)} pto-vmi demos + "
+            f"{len(gallery)} gallery fixtures + {len([t for t in rows if t.get('corpus') == 'l0_locked'])} "
+            "L0-only rows. No invented IDs."
         ),
     }
 

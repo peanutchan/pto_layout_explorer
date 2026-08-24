@@ -208,7 +208,7 @@ python3 cli.py proof --refresh
 ## API
 
 - `POST /api/inference_lab` — Q-VMI-01 expand-site tree, or a generic per-pattern tree from the `.pto` fixture / auto_infer
-- `GET /api/templates` — gallery fixtures (11) plus L0 locked IDs from `verification_matrix.json` (57 after CAST×16; fixture-missing rows stay selectable)
+- `GET /api/templates` — pto-vmi demos (31 families from `docs/demo_kernels.md`, DSL via `PTO_VMI_ROOT`) plus gallery fixtures (11) plus L0 locked IDs (57 after CAST×16)
 - `GET /api/templates`
 - `POST /api/analyze` (includes `ca_proof` per path + `ca_proven_path_ids`)
 - `POST /api/validate`

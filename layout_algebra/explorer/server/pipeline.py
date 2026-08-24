@@ -32,6 +32,12 @@ from . import ca_map  # noqa: E402
 from .factory_synopsis import factory_synopsis  # noqa: E402
 from .inference_lab import build_inference_lab  # noqa: E402
 from .l0_corpus import expand_l0_ids, l0_stub_pattern  # noqa: E402
+from .pto_vmi_demos import (  # noqa: E402
+    DEMO_FAMILIES,
+    demo_pattern,
+    demo_picker_row,
+    resolve_dsl_path,
+)
 
 # Map explorer path ids → cost_model names
 COST_ALIAS = {
@@ -85,6 +91,9 @@ def get_pattern(pattern_id: str) -> dict[str, Any] | None:
     for p in load_patterns()["patterns"]:
         if p["id"] == pattern_id:
             return deepcopy(p)
+    demo = demo_pattern(pattern_id)
+    if demo:
+        return deepcopy(demo)
     stub = l0_stub_pattern(pattern_id)
     return deepcopy(stub) if stub else None
 
@@ -105,8 +114,14 @@ def inject_ptoas_current(pattern: dict[str, Any]) -> dict[str, Any]:
         pattern.setdefault("dsl_source", dsl_template.read_text())
         pattern.setdefault("source_kind", "pto_dsl_python")
     else:
-        pattern.setdefault("dsl_source", "")
-        pattern.setdefault("source_kind", "unified_vmi_ir_fallback")
+        demo_dsl = resolve_dsl_path(str(pattern.get("id") or ""))
+        if demo_dsl is not None:
+            pattern.setdefault("dsl_source", demo_dsl.read_text())
+            pattern.setdefault("source_kind", "pto_dsl_python")
+            pattern.setdefault("corpus", "pto_vmi_demo")
+        else:
+            pattern.setdefault("dsl_source", "")
+            pattern.setdefault("source_kind", "unified_vmi_ir_fallback")
     return pattern
 
 
@@ -358,7 +373,7 @@ def mi_from_morphs(morphs: list[str]) -> str:
 
 
 def list_templates() -> list[dict[str, Any]]:
-    out = []
+    out = [demo_picker_row(fam) for fam in DEMO_FAMILIES]
     l0_ids = expand_l0_ids()
     l0_set = set(l0_ids)
     for p in load_patterns()["patterns"]:

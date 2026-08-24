@@ -805,6 +805,7 @@ async function loadTemplates() {
   const sel = document.getElementById('bench');
   sel.innerHTML = '';
   const templates = data.templates || [];
+  const demos = templates.filter(t => t.corpus === 'pto_vmi_demo');
   const gallery = templates.filter(t => t.corpus === 'gallery');
   const l0only = templates.filter(t => t.corpus === 'l0_locked');
   function addGroup(label, rows) {
@@ -822,13 +823,15 @@ async function loadTemplates() {
     });
     sel.appendChild(group);
   }
+  addGroup(`pto-vmi demos (${demos.length})`, demos);
   addGroup(`Gallery fixtures (${gallery.length})`, gallery);
   addGroup(`L0 locked, no fixture (${l0only.length})`, l0only);
   const note = document.getElementById('benchCorpusNote');
   if (note) {
+    const nDemo = data.demo_count || demos.length;
     const nGallery = data.gallery_count || gallery.length;
     const nL0 = data.l0_count || (gallery.filter(t => t.l0_locked).length + l0only.length);
-    note.textContent = `· ${nGallery} fixtures · ${nL0} L0 locked`;
+    note.textContent = `· ${nDemo} pto-vmi demos · ${nGallery} fixtures · ${nL0} L0`;
   }
   const h = await api('/api/health');
   document.getElementById('health').textContent = h.ok ? 'ok' : 'down';
