@@ -6,6 +6,7 @@ import unittest
 
 from .corpus_tags import (
     DEMO_PATTERN_COUNTS,
+    DEMO_PATTERN_MEMBERS,
     GALLERY_EXTRA_IDS,
     LIVE_SWAP_SEED,
     PATTERN_CLASSES,
@@ -59,6 +60,11 @@ class CorpusSeedTest(unittest.TestCase):
         self.assertEqual(counts["group_bcast"], 0)
         self.assertEqual(counts["dintlv"], 0)
         self.assertEqual(sum(counts.values()), 31)
+        for cls, expected in DEMO_PATTERN_MEMBERS.items():
+            got = tuple(
+                row["id"] for row in self.demos if row["pattern_class"] == cls
+            )
+            self.assertEqual(set(got), set(expected), cls)
 
     def test_gallery_fills_group_bcast_and_dintlv(self) -> None:
         bcast = [row["id"] for row in self.gallery if row["pattern_class"] == "group_bcast"]
@@ -75,8 +81,12 @@ class CorpusSeedTest(unittest.TestCase):
             self.assertEqual(row["algebra_rules"], expected["algebra_rules"], fam)
             self.assertEqual(row["l0_ids"], expected["l0_ids"], fam)
             self.assertEqual(row["legal_site"], expected["legal_site"], fam)
+            self.assertEqual(row["secondary_tags"], expected["secondary_tags"], fam)
+            self.assertEqual(row["shape_note"], expected["shape_note"], fam)
             self.assertEqual(row["corpus"], "pto_vmi_demo", fam)
             self.assertNotEqual(row["legal_site"], "pending", fam)
+            if "note" in expected:
+                self.assertEqual(row.get("note"), expected["note"], fam)
 
     def test_catalog_mapped_families_are_10(self) -> None:
         """Lost P-QUANT-01 with FlatQuant; gained P-GATH-01 and P-QUANT-03."""

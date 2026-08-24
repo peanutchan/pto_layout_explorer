@@ -345,9 +345,10 @@
       ],
       "algebra_rules": [],
       "l0_ids": [],
-      "dtype_note": "fp32 64×128",
+      "dtype_note": "",
       "shape_note": "explorer pick is case0 fp32 64×128; sibling case1 is fp16 32×64 with the same reduce+bcast site",
-      "legal_site": "row vcadd then vbrc subtract"
+      "legal_site": "row vcadd then vbrc subtract",
+      "note": "classification was read from case1; do not invent case0 shapes. Keep pick_file as VERIFIED_PICKS case0."
     },
     {
       "id": "DynamicBlockMxQuantGatherVfKernel",
@@ -436,7 +437,7 @@
       ],
       "algebra_rules": [],
       "l0_ids": [],
-      "dtype_note": "fp32",
+      "dtype_note": "",
       "shape_note": "file sets ROWS=15 COLS=1020 COLS_ALIGNED=1024 VL=64 fp32; filename says 32_1020",
       "legal_site": "tail vsel keeps inactive lanes (MODE_MERGING)"
     },
@@ -453,7 +454,7 @@
       ],
       "algebra_rules": [],
       "l0_ids": [],
-      "dtype_note": "32×64 fp32",
+      "dtype_note": "",
       "shape_note": "32×64 fp32; VF_LEN=64; workspace=x*scale; pick has no gelu/quant cvt",
       "legal_site": "vcmax of abs(x*scale) then vbrc + vmax(prevMax)"
     },
@@ -486,7 +487,7 @@
       ],
       "algebra_rules": [],
       "l0_ids": [],
-      "dtype_note": "fp16→fp16",
+      "dtype_note": "",
       "shape_note": "128×64 fp16; vcvt f16<->f32 size=64",
       "legal_site": "contiguous silu(x0)*x1 keep-live"
     },

@@ -60,48 +60,120 @@ LIVE_SWAP_SEED: dict[str, dict[str, object]] = {
     "confusionSoftmaxGradArKernel": {
         "pattern_class": "group_reduce",
         "pick_file": "confusionSoftmaxGradArKernel_case0_fp32_fp32_64_128.py",
+        "secondary_tags": ["bcast", "cvt", "compute"],
         "algebra_rules": [],
         "l0_ids": [],
         "legal_site": "row vcadd then vbrc subtract",
+        "shape_note": (
+            "explorer pick is case0 fp32 64×128; sibling case1 is fp16 32×64 "
+            "with the same reduce+bcast site"
+        ),
+        "note": (
+            "classification was read from case1; do not invent case0 shapes. "
+            "Keep pick_file as VERIFIED_PICKS case0."
+        ),
     },
     "DynamicBlockMxQuantGatherVfKernel": {
         "pattern_class": "group_reduce",
         "pick_file": "DynamicBlockMxQuantGatherVfKernel_case0_fp16_u8_2.py",
+        "secondary_tags": ["gather", "dintlv", "pack", "quant", "bcast", "cvt"],
         "algebra_rules": ["R7"],
         "l0_ids": ["P-GATH-01"],
         "legal_site": "vselr vs vgather* vs materialize under index reuse",
+        "shape_note": (
+            "ROW_NUM=2 VF_LEN=128 GROUP_COUNT=8; vload dintlv; "
+            "vcmax(group=8)+vbrc(group=8); vcvt u16->u8; vselr gather"
+        ),
     },
     "MergeModeKernel": {
         "pattern_class": "elementwise",
         "pick_file": "MergeModeKernel_case0_fp32_fp32_32_1020.py",
+        "secondary_tags": ["compute"],
         "algebra_rules": [],
         "l0_ids": [],
         "legal_site": "tail vsel keeps inactive lanes (MODE_MERGING)",
+        "shape_note": (
+            "file sets ROWS=15 COLS=1020 COLS_ALIGNED=1024 VL=64 fp32; "
+            "filename says 32_1020"
+        ),
     },
     "GeluDynamicQuantWorkspaceKernel": {
         "pattern_class": "group_reduce",
         "pick_file": "GeluDynamicQuantWorkspaceKernel_case0_fp32_fp32_32_64.py",
+        "secondary_tags": ["bcast", "scale", "compute"],
         "algebra_rules": [],
         "l0_ids": [],
         "legal_site": "vcmax of abs(x*scale) then vbrc + vmax(prevMax)",
+        "shape_note": "32×64 fp32; VF_LEN=64; workspace=x*scale; pick has no gelu/quant cvt",
     },
     "VFProcessSwigluVfKernel": {
         "pattern_class": "swiglu",
         "pick_file": "VFProcessSwigluVfKernel_case0_fp16_fp16_128_64.py",
+        "secondary_tags": ["silu", "cvt", "compute"],
         "algebra_rules": [],
         "l0_ids": [],
         "legal_site": "contiguous silu(x0)*x1 keep-live",
+        "shape_note": "128×64 fp16; vcvt f16<->f32 size=64",
     },
     "QuantMaxVfKernel": {
         "pattern_class": "quant_dequant",
         "pick_file": "QuantMaxVfKernel_case0_fp32_fp8_2048.py",
+        "secondary_tags": ["reduce", "pack", "cvt", "bcast"],
         "algebra_rules": ["R2", "R5", "R6"],
         "l0_ids": ["P-QUANT-03"],
         "legal_site": "quant max/reduce/convert path; separate reduction and width-morph costs",
+        "shape_note": "N=2048 VL=64; y=Cast(x*scale, f8e4m3) + amax=max(|x|)",
     },
 }
 
+DEMO_PATTERN_MEMBERS: dict[str, tuple[str, ...]] = {
+    "group_reduce": (
+        "AmaxPerBlockKernel",
+        "confusionSoftmaxGradArKernel",
+        "DynamicBlockMxQuantGatherVfKernel",
+        "GeluDynamicQuantWorkspaceKernel",
+        "RowMaxKernel",
+        "SoftmaxGradKernel",
+    ),
+    "group_bcast": (),
+    "cvt_256": ("B4ToB2CastKernel",),
+    "pack_width": ("B4ToB1CastKernel", "B2ToB1CastKernel"),
+    "nz_store": (
+        "AntiQuantComputeNKMxNz",
+        "CastNd2nzKernel",
+        "Fa4VsstbNzStoreKernel",
+        "Fa2VsstbNzStoreKernel",
+    ),
+    "dintlv": (),
+    "hist": ("DintlvCmpHistVfKernel", "ExpertTokenHistVfKernel"),
+    "swiglu": (
+        "clippedSwigluKernel",
+        "VFProcessSwigluVfKernel",
+        "VFSwiGluKernel",
+    ),
+    "elementwise": (
+        "CrossEntropyLossFullLoadKernel",
+        "ComputeGeluTanhKernel",
+        "SiluGradKernel",
+        "MergeModeKernel",
+        "SigmoidGradKernel",
+        "SigmoidHalfKernel",
+        "SwishHalfKernel",
+        "GroupNormSwishGradUnalignVfKernel",
+    ),
+    "quant_dequant": (
+        "AntiQuantPerChannelKernel",
+        "AntiMxQuantDequantKernel",
+        "AntiquantVFImplW8D64Kernel",
+        "FakeQuantMinMaxArgsKernel",
+        "QuantMaxVfKernel",
+    ),
+}
+
 DEMO_PATTERN_COUNTS: dict[str, int] = {
+    cls: len(members) for cls, members in DEMO_PATTERN_MEMBERS.items()
+}
+if DEMO_PATTERN_COUNTS != {
     "group_reduce": 6,
     "group_bcast": 0,
     "cvt_256": 1,
@@ -112,7 +184,12 @@ DEMO_PATTERN_COUNTS: dict[str, int] = {
     "swiglu": 3,
     "elementwise": 8,
     "quant_dequant": 5,
-}
+}:
+    raise AssertionError("live-31 pattern membership drifted from expected counts")
+if sum(DEMO_PATTERN_COUNTS.values()) != 31:
+    raise AssertionError("live-31 pattern membership must cover exactly 31 families")
+if tuple(DEMO_PATTERN_MEMBERS) != PATTERN_CLASSES:
+    raise AssertionError("DEMO_PATTERN_MEMBERS must follow PATTERN_CLASSES order")
 
 
 def _never(value: object) -> None:

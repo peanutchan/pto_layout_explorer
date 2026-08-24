@@ -342,3 +342,6 @@ quant_dequant 5. Catalog-mapped families: **10**.
 
 Tag overrides remain UI-only. Do not grow Legal from a retag.
 
+confusionSoftmaxGradArKernel `note`: classification was read from case1;
+do not invent case0 shapes. Keep `pick_file` as VERIFIED_PICKS case0.
+
