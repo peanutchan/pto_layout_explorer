@@ -1,7 +1,7 @@
 """pto-vmi demo kernel families for the Explorer picker.
 
-Source of truth: ``docs/demo_kernels.md`` in csjlchen/pto-vmi (heading
-``demo kenrels(30)``, 31 family names). Not ``L0_locked_ids``.
+Source of truth: the live ``docs/demo_kernels.md`` 31 on 2026-08-24
+(not the earlier imported list, not ``L0_locked_ids``).
 
 DSL is resolved at runtime from ``PTO_VMI_ROOT`` (default
 ``/home/happybot/projects/pto-vmi``) → ``dsl/<Family>/<picked>.py``.
@@ -21,9 +21,9 @@ TEMPLATES_DIR = EXPLORER_ROOT / "templates"
 
 DEFAULT_PTO_VMI_ROOT = Path("/home/happybot/projects/pto-vmi")
 
-# Exact order from docs/demo_kernels.md — do not invent, do not drop.
+# Live demo_kernels.md 31 (2026-08-24) — exact picker / seed order.
+# Do not invent, do not drop.
 DEMO_FAMILIES: tuple[str, ...] = (
-    "ActMinMaxClamp",
     "AmaxPerBlockKernel",
     "AntiQuantComputeNKMxNz",
     "AntiQuantPerChannelKernel",
@@ -37,28 +37,48 @@ DEMO_FAMILIES: tuple[str, ...] = (
     "clippedSwigluKernel",
     "DintlvCmpHistVfKernel",
     "ComputeGeluTanhKernel",
-    "DynamicMxQuantVfKernel",
+    "confusionSoftmaxGradArKernel",
+    "DynamicBlockMxQuantGatherVfKernel",
     "ExpertTokenHistVfKernel",
     "FakeQuantMinMaxArgsKernel",
     "SiluGradKernel",
+    "MergeModeKernel",
+    "GeluDynamicQuantWorkspaceKernel",
     "SigmoidGradKernel",
-    "VFProcessSwigluVfQuantKernel",
-    "ScaleVfKernel",
+    "VFProcessSwigluVfKernel",
+    "QuantMaxVfKernel",
     "RowMaxKernel",
     "SoftmaxGradKernel",
-    "ScalarAxpyKernel",
     "VFSwiGluKernel",
     "SigmoidHalfKernel",
     "SwishHalfKernel",
     "GroupNormSwishGradUnalignVfKernel",
-    "FlatQuantExpMaxDintlvB16VfKernel",
     "Fa4VsstbNzStoreKernel",
     "Fa2VsstbNzStoreKernel",
 )
 
+# Dropped from the earlier imported 31. Do not put these back in the picker.
+DROPPED_IMPORTED_FAMILIES: tuple[str, ...] = (
+    "ActMinMaxClamp",
+    "DynamicMxQuantVfKernel",
+    "ScaleVfKernel",
+    "ScalarAxpyKernel",
+    "VFProcessSwigluVfQuantKernel",
+    "FlatQuantExpMaxDintlvB16VfKernel",
+)
+
+# Live-swap families: picker ids only. Do not invent pick files or tags.
+LIVE_SWAP_FAMILIES: tuple[str, ...] = (
+    "confusionSoftmaxGradArKernel",
+    "DynamicBlockMxQuantGatherVfKernel",
+    "MergeModeKernel",
+    "GeluDynamicQuantWorkspaceKernel",
+    "VFProcessSwigluVfKernel",
+    "QuantMaxVfKernel",
+)
+
 # Verified representative files on pto-b10 (prefer *_real_*, else case1, else case0).
 VERIFIED_PICKS: dict[str, str] = {
-    "ActMinMaxClamp": "ActMinMaxClamp_case0_fp32_fp32_32_64.py",
     "AmaxPerBlockKernel": "AmaxPerBlockKernel_case0_bf16_fp32_32_128.py",
     "AntiQuantComputeNKMxNz": "AntiQuantComputeNKMxNz_case0_u8_u8_32_512.py",
     "AntiQuantPerChannelKernel": "AntiQuantPerChannelKernel_case0_fp32_fp16_32_64.py",
@@ -72,21 +92,22 @@ VERIFIED_PICKS: dict[str, str] = {
     "clippedSwigluKernel": "clippedSwigluKernel_case0_fp16_fp16_32_128.py",
     "DintlvCmpHistVfKernel": "DintlvCmpHistVfKernel_case0_u8_u16_256.py",
     "ComputeGeluTanhKernel": "ComputeGeluTanhKernel_case1_fp32_fp32_32_64.py",
-    "DynamicMxQuantVfKernel": "DynamicMxQuantVfKernel_case0_u32_u32_32_64.py",
+    "confusionSoftmaxGradArKernel": "confusionSoftmaxGradArKernel_case0_fp32_fp32_64_128.py",
+    "DynamicBlockMxQuantGatherVfKernel": "DynamicBlockMxQuantGatherVfKernel_case0_fp16_u8_2.py",
     "ExpertTokenHistVfKernel": "ExpertTokenHistVfKernel_case1_u8_u32_256.py",
     "FakeQuantMinMaxArgsKernel": "FakeQuantMinMaxArgsKernel_case0_fp32_fp32_32_64.py",
     "SiluGradKernel": "SiluGradKernel_case0_fp16_fp16_128_64.py",
+    "MergeModeKernel": "MergeModeKernel_case0_fp32_fp32_32_1020.py",
+    "GeluDynamicQuantWorkspaceKernel": "GeluDynamicQuantWorkspaceKernel_case0_fp32_fp32_32_64.py",
     "SigmoidGradKernel": "SigmoidGradKernel_case0_fp16_fp16_128_64.py",
-    "VFProcessSwigluVfQuantKernel": "VFProcessSwigluVfQuantKernel_case0_fp16_fp16_128_64.py",
-    "ScaleVfKernel": "ScaleVfKernel_case0_u16_u16_128.py",
+    "VFProcessSwigluVfKernel": "VFProcessSwigluVfKernel_case0_fp16_fp16_128_64.py",
+    "QuantMaxVfKernel": "QuantMaxVfKernel_case0_fp32_fp8_2048.py",
     "RowMaxKernel": "RowMaxKernel_case0_fp32_fp32_128_64.py",
     "SoftmaxGradKernel": "SoftmaxGradKernel_case1_fp32_fp32_128_64.py",
-    "ScalarAxpyKernel": "ScalarAxpyKernel_case0_fp32_fp32_128_64.py",
     "VFSwiGluKernel": "VFSwiGluKernel_case1_fp16_fp16_128_128.py",
     "SigmoidHalfKernel": "SigmoidHalfKernel_case0_fp16_fp16_128_128.py",
     "SwishHalfKernel": "SwishHalfKernel_case0_fp16_fp16_128_128.py",
     "GroupNormSwishGradUnalignVfKernel": "GroupNormSwishGradUnalignVfKernel_case0_fp32_fp32_128.py",
-    "FlatQuantExpMaxDintlvB16VfKernel": "FlatQuantExpMaxDintlvB16VfKernel_case0_fp16_fp32_32_256.py",
     "Fa4VsstbNzStoreKernel": "Fa4VsstbNzStoreKernel_case0_fp32_fp16_128_64.py",
     "Fa2VsstbNzStoreKernel": "Fa2VsstbNzStoreKernel_case0_fp32_fp16_128_64.py",
 }
@@ -94,6 +115,10 @@ VERIFIED_PICKS: dict[str, str] = {
 DEMO_FAMILY_SET = frozenset(DEMO_FAMILIES)
 if len(DEMO_FAMILIES) != 31:
     raise AssertionError(f"expected 31 pto-vmi demo families, got {len(DEMO_FAMILIES)}")
+if set(DEMO_FAMILIES) & set(DROPPED_IMPORTED_FAMILIES):
+    raise AssertionError("live 31 still contains a dropped imported family")
+if set(LIVE_SWAP_FAMILIES) - DEMO_FAMILY_SET:
+    raise AssertionError("live-swap families missing from DEMO_FAMILIES")
 if set(DEMO_FAMILIES) != set(VERIFIED_PICKS):
     raise AssertionError("DEMO_FAMILIES and VERIFIED_PICKS are out of sync")
 
